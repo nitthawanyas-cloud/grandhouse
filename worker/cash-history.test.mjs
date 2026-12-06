@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {saveHistoricalCashClose,updateCashClose,amountFields,parseExpenseLines} from './cash-close.js';
+const admin={id:'a',email:'chananchida',role:'admin'},manager={id:'m',email:'central',role:'manager'},staff={id:'s',email:'แนน',role:'branch'};
+const values={cashSales:'4730.00',transferSales:'5378.00',splitSales:'3059.00',grabSales:'0',lineManSales:'90',expenseLines:[{ref:'ข้าว',amount:'100.50',note:'ร้าน A'},{ref:'น้ำ',amount:'20.25'},{ref:'ถุง',amount:'24.25'}]};
+const first=saveHistoricalCashClose(null,{values,note:'สมุดเดิม'},manager,'2026-10-01','2026-11-17',123);
+const e=first.events[0];assert.equal(e.values.expenses,14500);assert.equal(e.values.lineManFee,0);assert.equal(e.values.lineManBasis,"net");assert.equal(e.values.cashSales-e.values.expenses,458500);assert.equal(e.source,'central-history');assert.equal(e.status,'approved');assert.equal(e.actorId,'m');assert.equal(e.values.counted,undefined);assert.equal(e.values.currentFloat,undefined);
+assert.equal(saveHistoricalCashClose(first,{values},admin,'2026-10-01','2026-11-17').events.at(-1).note,'');
+const edited=saveHistoricalCashClose(first,{values:{...values,cashSales:'4800'},note:'แก้ตามเอกสาร'},admin,'2026-10-01','2026-11-17',456);
+assert.equal(edited.events.length,2);assert.equal(edited.events[0].values.cashSales,473000);assert.equal(edited.events[1].values.cashSales,480000);assert.equal(edited.events[1].actorId,'a');
+for(const user of [staff,{...manager,centralEditsLocked:true}])assert.throws(()=>saveHistoricalCashClose(null,{values},user,'2026-10-01','2026-11-17'),/สิทธิ์/);
+for(const date of ['2026-11-17','2026-11-18','2026-02-30',''])assert.throws(()=>saveHistoricalCashClose(null,{values},admin,date,'2026-11-17'),/วันที่/);
+assert.throws(()=>saveHistoricalCashClose({events:[{source:'branch'}]},{values},admin,'2026-10-01','2026-11-17'),/ข้อมูลจากสาขา/);
+assert.throws(()=>saveHistoricalCashClose(null,{values:{...values,cashSales:'1.123'}},admin,'2026-10-01','2026-11-17'),/ทศนิยม/);
+assert.throws(()=>parseExpenseLines([{ref:'',amount:'12'}]),/ชื่อรายการ/);
+assert.throws(()=>parseExpenseLines(Array.from({length:101},()=>({amount:'0'}))),/100/);
+const branchValues={...Object.fromEntries(amountFields.map(k=>[k,'0'])),lineManSales:'100',cashSales:'500',counted:'355',expenseLines:values.expenseLines};
+const live=updateCashClose(null,{action:'submit',values:branchValues},staff);assert.equal(live.events[0].values.lineManFee,3220);assert.equal(live.events[0].values.expenses,14500);assert.equal(live.events[0].values.expenseLines.length,3);assert.equal(live.events[0].status,'submitted');
+console.log('PASS historical permissions, date, immutable edit history, amounts, multi-expenses, live workflow');

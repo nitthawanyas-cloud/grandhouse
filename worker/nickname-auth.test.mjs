@@ -1,0 +1,42 @@
+import * as warehouseTransfer from './warehouse-transfer.js';
+import * as departments from './departments.js';
+import * as catalogGroups from './catalog-groups.js';
+import * as inventory from './inventory.js';
+import {DatabaseSync} from 'node:sqlite';import ts from 'typescript';import vm from 'node:vm';import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';import {webcrypto} from 'node:crypto';import * as policy from './policy.js';
+const sqlite=new DatabaseSync(':memory:');for(const f of ['0000_windy_inhumans.sql','0001_classy_mesmero.sql'])sqlite.exec(readFileSync('drizzle/'+f,'utf8'));
+const env={DB:{prepare(sql){const statement=(args=[])=>({bind(...a){return statement(a)},async run(){const r=sqlite.prepare(sql).run(...args);return {meta:{changes:r.changes}}},async first(){return sqlite.prepare(sql).get(...args)||null},async all(){return {results:sqlite.prepare(sql).all(...args)}}});return statement()},async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const s of statements)results.push(await s.run());sqlite.exec('COMMIT');return results}catch(e){sqlite.exec('ROLLBACK');throw e}}}};
+import {loadWorker as compile} from './test-worker-loader.mjs';
+sqlite.prepare('INSERT INTO documents(id,body,version) VALUES(?,?,1)').run('main',readFileSync('worker/seed.json','utf8'));
+const assignments=compile('worker/branch-assignments.ts',{});const auth=compile('worker/auth.ts',{'./branch-assignments':assignments,'./seed.json':{default:JSON.parse(readFileSync('worker/seed.json'))},'./login.html?raw':{default:readFileSync('worker/login.html','utf8')}});
+
+const call=(action,body)=>auth.auth(new Request('https://test.local/api/auth/'+action,{method:'POST',headers:{origin:'https://test.local','content-type':'application/json'},body:JSON.stringify(body)}),env);
+let r=await call('register',{email:'แนน02',password:'staff12345',role:'admin',branch:'B04',roamingBranches:['B05']});assert.equal(r.status,200);
+let member=sqlite.prepare('SELECT * FROM members WHERE email=?').get('แนน02');assert.equal(member.role,'pending');assert.equal(member.branch,'B04');
+assert.equal((await call('login',{email:'แนน02',password:'staff12345'})).status,200);
+assert.equal((await call('login',{email:'แนน02',password:'wrong12345'})).status,401);
+assert.equal((await call('register',{email:'แนน02',password:'staff12345'})).status,409);
+assert.equal((await call('register',{email:'chananchida',password:'staff12345'})).status,400);
+assert.equal((await call('register',{email:'bad name',password:'staff12345'})).status,400);
+assert.equal((await call('register',{email:'old@example.com',password:'staff12345'})).status,200);
+assert.equal((await call('login',{email:'OLD@EXAMPLE.COM',password:'staff12345'})).status,200);
+console.log('PASS nickname signup/login; duplicate and reserved names; wrong password; pending approval without role escalation; existing email compatibility');
+
+const memberId=sqlite.prepare('SELECT id FROM members WHERE email=?').get('แนน02').id;
+let grants=JSON.parse(sqlite.prepare('SELECT body FROM documents WHERE id=?').get('staff-branches:'+memberId).body);assert.deepEqual(grants.requested,['B05']);assert.deepEqual(grants.approved,[]);
+sqlite.prepare('UPDATE members SET role=? WHERE id=?').run('branch',memberId);
+let login=await call('login',{email:'แนน02',password:'staff12345'}),cookie=login.headers.get('set-cookie').split(';')[0];
+const session=selected=>auth.sessionUser(new Request('https://test.local/portal',{headers:{cookie:cookie+'; gh_work_branch='+selected}}),env.DB);
+assert.equal((await session('B05')).branch,'B04');
+sqlite.prepare('UPDATE documents SET body=? WHERE id=?').run(JSON.stringify({staffType:'roaming'}),'staff-profile:'+memberId);
+sqlite.prepare('UPDATE documents SET body=? WHERE id=?').run(JSON.stringify({approved:['B05'],requested:[]}), 'staff-branches:'+memberId);
+assert.equal((await session('B05')).branch,'B05');assert.equal((await session('B05')).homeBranch,'B04');assert.equal((await session('DOES_NOT_EXIST')).branch,'B04');
+sqlite.prepare('UPDATE documents SET body=? WHERE id=?').run(JSON.stringify({approved:[],requested:[]}), 'staff-branches:'+memberId);assert.equal((await session('B05')).branch,'B05');
+console.log('PASS active work branch self-selection without approval; invalid branch blocked; home branch preserved');
+// Passwordless branch access is available only after central authentication.
+assert.equal((await call('trial-login',{email:'branch05@example.com'})).status,403);
+const publicLogin=await auth.auth(new Request('https://test.local/login'),env);assert.doesNotMatch(await publicLogin.text(),/id="branch-login"/);
+let branchDenied=await auth.auth(new Request('https://test.local/api/auth/trial-login',{method:'POST',headers:{origin:'https://test.local',cookie,'content-type':'application/json'},body:JSON.stringify({email:'branch05@example.com'})}),env);assert.equal(branchDenied.status,403);
+sqlite.prepare('UPDATE members SET role=? WHERE id=?').run('manager',memberId);
+const centralLogin=await auth.auth(new Request('https://test.local/login',{headers:{cookie}}),env);assert.doesNotMatch(await centralLogin.text(),/id="branch-login"/);
+const allowedTrial=await auth.auth(new Request('https://test.local/api/auth/trial-login',{method:'POST',headers:{origin:'https://test.local',cookie,'content-type':'application/json'},body:JSON.stringify({email:'branch05@example.com'})}),env);assert.equal(allowedTrial.status,200);
+console.log('PASS: passwordless branch entry removed from the sign-in page; API rejects anonymous/branch users and permits authenticated central users');

@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {centralLeftoverRows} from './leftover-report.js';
+const source=fs.readFileSync(new URL('./portal.html',import.meta.url),'utf8');
+function context(transfer){const ctx={state:{branchTransfers:[transfer]},priced:n=>typeof n==='number'&&Number.isFinite(n)&&n>=0,shipmentCostRows:()=>[{date:'2026-11-06',branch:'A',qty:1,unitCost:100}],costSummary:rows=>({known:rows.reduce((n,r)=>n+r.qty*r.unitCost,0),missing:0})};vm.createContext(ctx);vm.runInContext(source.split('\n').filter(l=>l.startsWith('function transferAllocation(')||l.startsWith('function leftoverNetCost(')).join('\n'),ctx);return ctx}
+const transfer=()=>({from:'A',to:'B',date:'2026-11-06',status:'received',items:[{id:'P',name:'อาหาร',qty:1,receivedQty:1,unit:'ถุง',unitCost:100}]});
+test('100 baht actual receipt assigns 20 to sender, 80 to receiver and preserves total costs',()=>{const t=transfer(),ctx=context(t),a=ctx.transferAllocation(t);assert.equal(a.sender,20);assert.equal(a.receiver,80);assert.equal(ctx.leftoverNetCost(t.date,'A',0,0),20);assert.equal(ctx.leftoverNetCost(t.date,'B',0,0),80);assert.equal(ctx.leftoverNetCost(t.date,'all',0,0),100)});
+test('allocation uses actual received quantity; in-transit and missing-price rows remain incomplete',()=>{const t=transfer();t.items[0].qty=5;t.items[0].receivedQty=3;let ctx=context(t);assert.equal(ctx.transferAllocation(t).receiver,240);t.status='sent';assert.equal(ctx.leftoverNetCost(t.date,'A',0,0),null);t.status='received';t.items[0].unitCost=null;assert.equal(ctx.transferAllocation(t).missing,1);assert.equal(ctx.leftoverNetCost(t.date,'B',0,0),null)});
+test('transferred food leftovers use the receivers 80 percent cost basis',()=>{const t=transfer(),s={products:[{id:'P',unit:'ถุง',cost:100}],orders:[],branchTransfers:[t],dailyLeftovers:{B:{[t.date]:{items:{P:{qty:1,unit:'ถุง'}}}}}};const row=centralLeftoverRows(s,t.date,'B')[0];assert.equal(row.unitCost,80);assert.equal(row.amount,80);const ctx=context(t);assert.equal(ctx.leftoverNetCost(t.date,'B',row.amount,0),0);assert.equal(ctx.leftoverNetCost(t.date,'all',row.amount,0),20)});

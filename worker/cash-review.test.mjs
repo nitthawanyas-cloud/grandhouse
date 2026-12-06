@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {amountFields,updateCashClose} from './cash-close.js';
+const a={id:'a',role:'branch',email:'แนน'},b={id:'b',role:'branch',email:'นุ่น'};
+const values=Object.fromEntries(amountFields.map(k=>[k,'0']));
+const first=updateCashClose(null,{action:'submit',values},a);
+assert.throws(()=>updateCashClose(first,{action:'approve',values},a),/อีกบัญชี/);
+const approved=updateCashClose(first,{action:'approve',values},b);
+assert.equal(approved.events.at(-1).actor,'นุ่น');
+const tomorrow=updateCashClose(null,{action:'submit',values},b);
+assert.throws(()=>updateCashClose(tomorrow,{action:'approve',values},b),/อีกบัญชี/);
+assert.equal(updateCashClose(tomorrow,{action:'approve',values},a).events.at(-1).actor,'แนน');
+console.log('PASS submitter and reviewer may swap each day; own submission cannot be approved');
+
+const central={...a,role:"manager"};const delegated=updateCashClose(first,{action:"central-approve"},central).events.at(-1);assert.equal(delegated.status,"approved");assert.equal(delegated.approvedByCentral,true);assert.deepEqual(delegated.values,first.events.at(-1).values);assert.throws(()=>updateCashClose(first,{action:"central-approve"},a));assert.throws(()=>updateCashClose(first,{action:"central-approve"},{...central,centralEditsLocked:true}));
+const simple=updateCashClose(null,{action:'submit',values:{...values,closeMode:'simple',transferSales:'300',splitSales:'100',bank:undefined}},a);
+assert.equal(simple.events[0].values.bank,40000);assert.equal(simple.events[0].values.transferSales,30000);assert.equal(simple.events[0].values.splitSales,10000);
+const confirmation=updateCashClose(simple,{action:'approve'},b).events.at(-1);
+assert.equal(confirmation.status,'approved');assert.equal(confirmation.reviewMode,'summary-confirmation');assert.equal(confirmation.recount,undefined);assert.deepEqual(confirmation.values,simple.events[0].values);
+assert.throws(()=>updateCashClose(simple,{action:'approve'},a),/อีกบัญชี/);
+assert.throws(()=>updateCashClose({events:[confirmation]},{action:'approve'},b));
+assert.throws(()=>updateCashClose(simple,{action:'recount',values},b));
+console.log('PASS one-entry transfer plus 60/40, second-person confirmation without recount, immutable amounts and duplicate confirmation prevention');

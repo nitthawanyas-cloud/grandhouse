@@ -1,0 +1,375 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grand House · เข้าสู่ระบบ</title><meta id="login-theme-color" name="theme-color" content="#f5f6ed"><style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+ color-scheme:light;
+ --ink:#283624;
+ --muted:#596451;
+ --paper:#f5f6ed;
+ --panel:#fffef9;
+ --line:#dce2ce;
+ --sage:#e8efbe;
+ --accent:#586e37;
+}
+body{
+ margin:0;min-height:100vh;min-height:100dvh;
+ display:grid;place-items:center;
+ padding:clamp(16px,4vw,52px);
+ background:radial-gradient(ellipse at 0 30%,#edf3c3 0,transparent 55%),var(--paper);
+ color:var(--ink);font:16px/1.55 system-ui,Tahoma,sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+a{color:#365c44;text-underline-offset:3px}
+:is(button,input,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.card{
+ width:min(100%,1100px);display:grid;align-items:center;
+ grid-template-columns:minmax(0,1.28fr) minmax(340px,1fr);
+ gap:clamp(28px,5vw,70px);
+}
+.login-masthead{
+ position:relative;isolation:isolate;min-width:0;
+ padding:clamp(14px,3vw,36px) 0 0;
+}
+.login-masthead::before{
+ content:"";position:absolute;z-index:-1;inset:20% 5% 0;
+ border-radius:48% 52% 44% 56%;background:radial-gradient(ellipse at center,#e5ef95 0,transparent 72%);
+ pointer-events:none;
+}
+.login-wordmark{
+ position:relative;z-index:1;margin:0 0 0 5%;
+ font:850 clamp(3.5rem,7vw,6rem)/.95 system-ui,sans-serif;
+ text-shadow:0 1px #fff,0 3px 0 #c8d2b7;
+ letter-spacing:-.072em;text-wrap:balance;
+}
+.login-wordmark span{display:block}
+.login-resin-image{
+ display:block;width:100%;height:auto;aspect-ratio:3 / 2;
+ object-fit:contain;margin-top:12px;
+ filter:drop-shadow(0 12px 12px #58642d1a);
+}
+body[data-festival=christmas]{--sage:#e6edc8}
+body[data-festival=new-year]{--sage:#f1ecc1}
+body[data-festival=songkran]{--sage:#e4eed6}
+body[data-festival=loy-krathong]{--sage:#f0e9c8}
+body[data-festival] .login-masthead::before{background:radial-gradient(ellipse,var(--sage),transparent 72%)}
+
+.login-festival{margin:8px 0 0;text-align:center;font-size:.875rem;color:var(--muted)}
+.login-form-panel{
+ min-width:0;border:1px solid #dfdecd;border-radius:26px;
+ padding:clamp(24px,3.5vw,40px);background:var(--panel);
+ box-shadow:inset 0 1px 0 #fff,0 5px 0 #e0e5d1,0 16px 36px #3544260d;
+}
+h1{
+ font-size:clamp(1.45rem,2.3vw,1.8rem);line-height:1.3;margin:0 0 17px;
+ letter-spacing:-.025em;text-wrap:balance;
+}
+.login-lanes{
+ display:grid;grid-template-columns:1fr 1fr;gap:4px;
+ padding:4px;margin-bottom:16px;border:1px solid var(--line);
+ border-radius:13px;background:#f4f4eb;
+}
+.login-lanes button{
+ min-height:44px;padding:6px;border:1px solid transparent;border-radius:9px;
+ color:var(--muted);background:transparent;font-size:.875rem;font-weight:650;
+}
+.login-lanes button[aria-pressed="true"]{
+ background:#e4ef8a;color:var(--ink);border-color:#c3d079;
+ box-shadow:inset 0 1px 1px #fff,0 2px 0 #d1db9e;
+}
+.login-lanes button:hover{color:var(--ink);background:var(--sage)}
+label{
+ display:block;color:var(--ink);font-size:.875rem;
+ font-weight:600;margin:13px 0 5px;
+}
+input:not([type=checkbox]),select{
+ width:100%;min-width:0;min-height:46px;padding:9px 12px;
+ color:var(--ink);background:#fffefa;border:1px solid #cdd4c5;border-radius:10px;
+}
+input[type=checkbox]{
+ width:18px;height:18px;margin:0;flex:0 0 18px;padding:0;accent-color:#2d5940;
+}
+#remember-wrap,#signup-branch-wrap label:has(input[type=checkbox]){
+ display:flex;align-items:center;gap:9px;min-height:34px;
+}
+#remember-wrap{font-size:.8125rem;font-weight:450;color:var(--muted);margin-block:10px 0}
+.password-field{position:relative}
+.password-field input:not([type=checkbox]){padding-inline-end:47px}
+.password-toggle{
+ position:absolute;inset:2px 3px 2px auto;width:42px;
+ display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--accent);
+}
+.password-toggle:hover{background:var(--sage)}
+small{display:block;font-size:.8125rem;color:var(--muted)}
+#password-rules{margin-top:6px}
+#submit{
+ width:100%;min-height:46px;margin-top:14px;padding:9px 12px;
+ color:#fffff1;background:linear-gradient(#405434,#2d4028);border:1px solid #2d4028;
+ box-shadow:inset 0 1px 0 #6e8055,0 3px 0 #1e2e1b;border-radius:10px;font-weight:700;
+}
+#submit:hover:not(:disabled){background:#315e43}
+#submit:active:not(:disabled){transform:translateY(1px)}
+#switch{
+ width:100%;min-height:42px;margin-top:8px;padding:7px;
+ border:0;border-radius:9px;background:transparent;color:#365c44;font-size:.875rem;font-weight:650;
+}
+#switch:hover{background:#f0f2e8}
+#message:not(:empty){margin-top:9px;font-size:.875rem;color:#953641;overflow-wrap:anywhere}
+.foot{border-top:1px solid var(--line);margin-top:13px;padding-top:13px}
+.foot p{margin:5px 0 0;font-size:.8125rem}
+fieldset{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.trial-notice{margin-top:10px;padding:8px 10px;border-radius:8px;background:#f7edcf;font-size:.875rem}
+@media(max-width:760px){
+ body{padding:16px 12px 22px}
+ .card{width:min(100%,460px);grid-template-columns:minmax(0,1fr);gap:10px}
+ .login-masthead{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;
+  padding:0 6px;
+ }
+ .login-wordmark{font-size:clamp(2.1rem,9vw,3.1rem);margin:0}
+ .login-resin-image{margin:0;aspect-ratio:1.3 / 1;max-height:160px}
+ .login-festival{grid-column:1/-1;margin:0}
+ .login-form-panel{border-radius:20px;padding:clamp(16px,5vw,26px)}
+}
+
+/* Sculpted lemon-yellow entrance. */
+:root{
+ --ink:#394022;--muted:#5a5b2d;--paper:#f5ed68;--panel:#f7ef79;
+ --line:#d7cf4e;--sage:#eee563;--accent:#596b31;
+}
+body{
+ background:radial-gradient(ellipse at 15% 10%,#fff599,transparent 55%),#f4ec69;
+ padding:clamp(20px,4vw,48px);
+}
+.card{
+ max-width:1000px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);
+ gap:clamp(28px,6vw,80px);align-items:center;
+}
+.login-masthead{padding:18px 0;align-self:center}
+.login-masthead::before{content:none}
+.login-wordmark{
+ margin:0;letter-spacing:-.07em;
+ font:850 clamp(3.7rem,8vw,6.8rem)/1 system-ui,sans-serif;
+}
+.login-wordmark>span{
+ display:block;color:#9bae66;
+ text-shadow:0 1px 0 #f0f2b7,0 2px 0 #74874e,0 4px 0 #74874e,0 6px 1px #738344,2px 11px 8px #77732d45;
+}
+.login-wordmark>span:nth-child(2){color:#e5b861;text-shadow:0 1px #fff1ad,0 2px #b68e37,0 4px #b68e37,0 6px 1px #b28d35,2px 11px 8px #77732d45}
+.brand-period{display:inline;color:#bd8164}
+.login-form-panel{
+ background:linear-gradient(135deg,#faf28a,#f2e966);border:1px solid #e5dc59;
+ border-radius:30px;padding:clamp(24px,3.5vw,38px);
+ box-shadow:inset 2px 2px 3px #fff9b8,inset -2px -2px 3px #d3c946,9px 12px 18px #91863032,-6px -6px 18px #fffbaf80;
+}
+h1{color:#424326;font-size:1.5rem;margin-bottom:19px}
+.login-lanes{
+ background:#eee563;border-color:#e0d649;border-radius:999px;padding:5px;gap:6px;
+ box-shadow:inset 2px 3px 5px #a69e3940,inset -2px -2px 4px #fff9a8;
+}
+.login-lanes button{border-radius:999px;color:#5a5b2d}
+.login-lanes button[aria-pressed=true]{
+ background:linear-gradient(#fff69a,#ece26b);border-color:#e0d657;color:#424326;
+ box-shadow:inset 1px 1px 2px #fffbc4,2px 3px 4px #a69c385c;
+}
+input:not([type=checkbox]),select{
+ border-radius:999px;background:#f7ee79;border-color:#dfd54f;min-height:48px;
+ box-shadow:inset 3px 3px 5px #aba13642,inset -3px -3px 5px #fffcb2;
+}
+input[type=checkbox]{accent-color:#64783e}
+.password-toggle{border-radius:999px;color:#596b31}
+#submit{
+ min-height:48px;border-radius:999px;border:1px solid #c8d17d;color:#334225;
+ background:linear-gradient(135deg,#e4ec9a,#becf76);
+ box-shadow:inset 1px 2px 2px #faffc0,0 3px 0 #a5b45b,3px 7px 10px #938a3633;
+}
+#submit:hover:not(:disabled){background:linear-gradient(135deg,#edf4ad,#cbdb84)}
+#switch{color:#555c2d;border-radius:999px}
+#switch:hover{background:#eee365}
+.foot{border-color:#d7ce59}
+a{color:#475e2d}
+.login-resin-image{width:150px;margin:24px 0 0;aspect-ratio:3/2;filter:drop-shadow(0 6px 4px #92873522)}
+.login-festival{text-align:left;margin:12px 0 0;color:#55562c}
+@media(max-width:760px){
+ body{padding:24px 14px}
+ .card{max-width:440px;grid-template-columns:1fr;gap:24px}
+ .login-masthead{display:block;text-align:center;padding:0}
+ .login-wordmark{font-size:clamp(2.5rem,11vw,3.4rem);line-height:1.1}
+ .login-wordmark>span{display:inline}
+ .login-wordmark>span+span{margin-left:.16em}
+ .login-resin-image{width:120px;margin:12px auto 0}
+ .login-festival{text-align:center}
+ .login-form-panel{padding:24px 20px;border-radius:26px}
+}
+@media(prefers-reduced-motion:reduce){#submit{transform:none}}
+
+/* Interactive relief lettering and small resin objects. */
+.login-masthead{perspective:900px;isolation:isolate}
+.login-wordmark{
+ position:relative;border:0;padding:8px 12px 16px;margin:-8px -12px -16px;background:transparent;text-align:left;
+ transform:rotateX(var(--brand-x,0deg)) rotateY(var(--brand-y,0deg));
+ transform-origin:center;transition:transform 180ms ease-out;cursor:pointer;
+}
+.login-wordmark .brand-word{position:relative;width:fit-content}
+.login-wordmark .brand-letter,.login-wordmark .brand-period{display:inline-block}
+.login-wordmark .brand-word::after{
+ content:'';position:absolute;inset:-8% -12%;
+ background:linear-gradient(110deg,transparent 32%,#fffbdc9c 48%,transparent 60%);
+ transform:translateX(-125%);opacity:0;pointer-events:none;
+ clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
+}
+.login-wordmark{overflow:hidden}
+.login-wordmark.is-shining .brand-word::after{animation:brand-glint 950ms ease-out both}
+.login-wordmark.is-shining .brand-word:nth-child(2)::after{animation-delay:90ms}
+.brand-invitation{font-size:.8125rem;color:#66612d;margin:24px 0 0;letter-spacing:.01em}
+.brand-orbit{position:absolute;inset:-65px -15px -45px -18px;z-index:-1;pointer-events:none}
+.brand-orbit i{position:absolute;display:block}
+.brand-pebble{
+ width:44px;height:44px;right:15%;top:7%;border-radius:50%;
+ background:radial-gradient(circle at 28% 24%,#fffec3,#edd566 65%,#c5ae44);
+ box-shadow:inset 2px 3px 3px #fff7bb,3px 7px 9px #a4973d25;
+}
+.brand-leaf{
+ width:50px;height:28px;left:3%;bottom:2%;border-radius:3px 35px 3px 35px;rotate:-26deg;
+ background:linear-gradient(150deg,#d8e2a3,#96ad61 75%);
+ box-shadow:inset 2px 3px 2px #f1f8c1,3px 6px 8px #a4973d25;
+}
+.brand-ring{
+ width:58px;height:58px;right:2%;bottom:4%;border:10px solid #e3b268;border-radius:50%;rotate:-18deg;
+ box-shadow:inset 2px 2px 3px #a8833a50,2px 4px 2px #b68f4050,-2px -2px 2px #fff5bd;
+}
+.brand-sparkle{
+ width:21px;height:21px;left:0;top:2%;border-radius:6px;rotate:20deg;
+ background:linear-gradient(135deg,#e9f0be,#a4b77b);box-shadow:2px 4px 3px #958c3338,inset 1px 2px 2px #fffde5;
+}
+@keyframes brand-glint{
+ 0%{transform:translateX(-125%);opacity:0}
+ 15%,70%{opacity:.55}
+ 100%{transform:translateX(125%);opacity:0}
+}
+@keyframes brand-arrive{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ .brand-orbit i{animation:brand-arrive 600ms ease-out both}
+ .brand-orbit i:nth-child(2){animation-delay:100ms}
+ .brand-orbit i:nth-child(3){animation-delay:180ms}
+}
+@media(max-width:760px){
+ .login-wordmark{text-align:center}
+ .login-wordmark .brand-word{display:inline}
+ .brand-orbit{inset:-8px 4px -20px}
+ .brand-pebble{width:22px;height:22px;right:4%;top:-12px}
+ .brand-ring{width:27px;height:27px;border-width:5px;right:0;bottom:-5px}
+ .brand-leaf{width:27px;height:15px;left:0;bottom:-5px}
+ .brand-sparkle{width:12px;height:12px;left:7%;top:-12px}
+ .brand-invitation{margin:12px 0 0}
+}
+@media(prefers-reduced-motion:reduce){
+ .login-wordmark{transform:none;transition:none}
+ .brand-orbit i,.login-wordmark.is-shining .brand-word::after{animation:none}
+}
+</style></head><body id="login-page"><main class="card"><header class="login-masthead">
+  <div class="brand-orbit" aria-hidden="true"><i class="brand-pebble"></i><i class="brand-leaf"></i><i class="brand-ring"></i><i class="brand-sparkle"></i></div>
+  <button type="button" class="login-wordmark" id="brand-play" aria-label="Grand House แตะเพื่อขยับตัวอักษร"><span class="brand-word"><span class="brand-letter" aria-hidden="true">G</span><span class="brand-letter" aria-hidden="true">r</span><span class="brand-letter" aria-hidden="true">a</span><span class="brand-letter" aria-hidden="true">n</span><span class="brand-letter" aria-hidden="true">d</span></span><span class="brand-word"><span class="brand-letter" aria-hidden="true">H</span><span class="brand-letter" aria-hidden="true">o</span><span class="brand-letter" aria-hidden="true">u</span><span class="brand-letter" aria-hidden="true">s</span><span class="brand-letter" aria-hidden="true">e</span><span class="brand-period" aria-hidden="true">.</span></span></button>
+  <p class="brand-invitation">แตะชื่อเพื่อขยับ</p>
+  <img id="login-resin-image" class="login-resin-image" hidden src="/login-resin/default.webp" alt="ชุดอาหาร Grand House สไตล์เรซิ่นสามมิติ" width="1000" height="667" decoding="async" fetchpriority="high">
+  <p id="login-festival" class="login-festival" hidden></p>
+</header><section class="login-form-panel"><h1 id="title">เข้าสู่ระบบ Grand House</h1><p id="description" hidden>ใช้ชื่อเล่นและรหัสผ่านของตัวเอง หรืออีเมลเดิม ไม่ต้องมีบัญชี ChatGPT</p><div id="login-lanes" class="login-lanes"><button type="button" id="personal-login">พนักงาน</button><button type="button" id="email-login">ผู้ดูแลเว็บกลาง</button></div><form id="form"><div id="signup-branch-wrap" hidden><label for="signup-branch">สาขาที่ประจำการ</label><select id="signup-branch"><option value="">เลือกสาขาที่ประจำการ</option></select><small>สาขาประจำหลัก</small><label><input type="checkbox" id="signup-roaming"> ประจำสาขาและไปช่วยงาน / พนักงานเวียน</label><fieldset id="signup-roaming-wrap" hidden><legend>สาขาที่มักไปช่วยงาน (ไม่บังคับ)</legend><div id="signup-roaming-options"></div><small>วันไปช่วยงานเลือกสาขาได้เอง ไม่ต้องรออนุมัติสาขาเวียน</small></fieldset><small>เจ้าของจะตรวจอนุมัติสาขาก่อนเปิดสิทธิ์ใช้งาน</small></div><div id="signup-preview-notice" class="trial-notice" hidden>ทดลองหน้าสมัคร · ไม่สร้างบัญชีและไม่บันทึกข้อมูล</div><div id="email-wrap"><label for="email" id="email-label">อีเมล</label><input id="email" type="email" autocomplete="username" required maxlength="254"></div><div id="login-password-wrap"><label for="password">รหัสผ่าน</label><div class="password-field"><input id="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button type="button" class="password-toggle" data-toggle-password="password" aria-controls="password" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน" aria-pressed="false"><svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18" style="display:none"/></svg></button></div></div><div id="confirm-wrap" hidden><label for="confirm">ยืนยันรหัสผ่าน</label><div class="password-field"><input id="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128"><button type="button" class="password-toggle" data-toggle-password="confirm" aria-controls="confirm" aria-label="แสดงรหัสผ่านยืนยัน" title="แสดงรหัสผ่านยืนยัน" aria-pressed="false"><svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18" style="display:none"/></svg></button></div></div><small id="password-rules">อย่างน้อย 8 ตัว ใช้ตัวอักษรหรือตัวเลขได้ ไม่บังคับตัวพิมพ์ใหญ่หรือสัญลักษณ์พิเศษ</small><label id="remember-wrap" hidden><input type="checkbox" id="remember-session"> จำการเข้าสู่ระบบเว็บกลาง 30 วันบนเครื่องนี้</label><button id="submit" type="submit">เข้าสู่ระบบ</button><div id="message" role="alert" aria-live="polite"></div></form><button id="switch" type="button">ยังไม่มีบัญชี? สมัครบัญชีพนักงาน</button><div class="foot" id="login-foot"><small id="help">ลืมรหัสผ่าน? แจ้งเจ้าของระบบเพื่อขอลิงก์ตั้งรหัสใหม่</small><p id="owner-setup"><a href="/setup">ตั้งบัญชีเจ้าของครั้งแรก</a></p></div></section></main><script id="signup-branches-data" type="application/json">__SIGNUP_BRANCHES__</script><script>
+function loginFestival(date){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const day=parts.find(part=>part.type==='month').value+'-'+parts.find(part=>part.type==='day').value;
+ const year=parts.find(part=>part.type==='year').value;
+ // 2027 lunar date: https://www.pttep.com/storage/document/pttep-calendar/desk-calendar/pttep-calendar-2027.pdf
+ const loyKrathongDates=new Set(['2026-11-24','2027-11-13']);
+ if(loyKrathongDates.has(year+'-'+day))return [day,day,'loy-krathong','สุขสันต์วันลอยกระทง'];
+ const festivals=[
+  ['04-13','04-15','songkran','สุขสันต์วันสงกรานต์'],
+  ['12-24','12-26','christmas','สุขสันต์วันคริสต์มาส'],
+  ['12-31','12-31','new-year','สวัสดีปีใหม่'],
+  ['01-01','01-03','new-year','สวัสดีปีใหม่']
+ ];
+ return festivals.find(([start,end])=>day>=start&&day<=end);
+}
+function updateLoginFestival(date=new Date()){
+ const festival=loginFestival(date);
+ const banner=document.getElementById('login-festival');
+ const image=document.getElementById('login-resin-image');
+ const theme=festival?.[2]||'default';
+ if(festival)document.body.dataset.festival=theme;
+ else delete document.body.dataset.festival;
+ banner.textContent=festival?.[3]||'';
+ banner.hidden=!festival;
+ image.hidden=!festival;
+ if(image.dataset.season!==theme){
+  image.src='/login-resin/'+theme+'.webp';
+  image.alt='ชุดอาหาร Grand House สไตล์เรซิ่นสามมิติ'+(festival?' · '+festival[3]:'');
+  image.dataset.season=theme;
+ }
+}
+updateLoginFestival();
+if(typeof window!=='undefined'){
+ window.setInterval(updateLoginFestival,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateLoginFestival()});
+}
+const signupPreview=new URLSearchParams(location.search).get('preview')==='1';let mode='__AUTH_MODE__',resetToken=location.hash.slice(1);if(mode==='reset')history.replaceState(null,'',location.pathname);const $=id=>document.getElementById(id);function setPasswordVisibility(button,visible){const input=$(button.dataset.togglePassword);input.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));const label=(visible?'ซ่อน':'แสดง')+(input.id==='confirm'?'รหัสผ่านยืนยัน':'รหัสผ่าน');button.setAttribute('aria-label',label);button.title=label;button.querySelector('.eye-slash').style.display=visible?'':'none'}function hidePasswords(){document.querySelectorAll('[data-toggle-password]').forEach(b=>setPasswordVisibility(b,false))}document.querySelectorAll('[data-toggle-password]').forEach(button=>button.addEventListener('click',()=>setPasswordVisibility(button,$(button.dataset.togglePassword).type==='password')));function update(){hidePasswords();$('remember-wrap').hidden=mode!=='login';$('signup-branch-wrap').hidden=mode!=='register';$('signup-branch').required=mode==='register';$('signup-preview-notice').hidden=!(signupPreview&&mode==='register');const fresh=mode!=='login';$('password-rules').hidden=!fresh;$('title').textContent=mode==='setup'?'ตั้งบัญชีเจ้าของ':mode==='register'?'สมัครบัญชีพนักงาน':mode==='reset'?'ตั้งรหัสผ่านใหม่':'เข้าสู่ระบบเว็บกลาง';$('description').textContent=mode==='register'?'ตั้งชื่อเล่นของตัวเองและรหัสผ่านอย่างน้อย 8 ตัว สมัครแล้วรอเจ้าของอนุมัติและกำหนดสาขา ชื่อซ้ำให้เติมตัวเลข เช่น แนน02':mode==='setup'?'ตั้งรหัสผ่านของร้านครั้งแรก ต่อไปเข้าสู่ระบบโดยไม่ต้องใช้ ChatGPT':'ใช้ชื่อเล่นและรหัสผ่านของตัวเอง หรืออีเมลเดิม ไม่ต้องมีบัญชี ChatGPT';$('email-wrap').hidden=mode==='reset';$('email').required=mode!=='reset';if(mode==='setup'){$('email').value='owner@example.com';$('email').readOnly=true}$('confirm-wrap').hidden=!fresh;$('confirm').required=fresh;$('password').autocomplete=fresh?'new-password':'current-password';$('submit').textContent=fresh?'บันทึกและเข้าใช้งาน':'เข้าสู่ระบบ';$('switch').hidden=['setup','reset'].includes(mode);$('switch').textContent=mode==='register'?'มีบัญชีแล้ว? เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครบัญชีพนักงาน';$('message').textContent='';updateLoginLane()}$('switch').onclick=()=>{mode=mode==='register'?'login':'register';update()};$('form').onsubmit=async e=>{e.preventDefault();if(mode==='login'){try{localStorage.setItem('gh-login-email',$('email').value);localStorage.setItem('gh-login-lane',loginLane)}catch{}}$('message').textContent='';if(mode!=='login'&&$('password').value!==$('confirm').value){$('message').textContent='รหัสผ่านทั้งสองช่องไม่ตรงกัน';return}if(mode==='register'&&!$('signup-branch').value){$('message').textContent='กรุณาเลือกสาขาที่ประจำการ';return}if(mode==='register'&&signupPreview){const b=signupBranches.find(b=>b.id===$('signup-branch').value);$('message').textContent='ตัวอย่าง: '+$('email').value+' · สาขา '+(b?.name||'')+' · สมัครแล้วจะรอเจ้าของอนุมัติ (การทดลองนี้ไม่บันทึกข้อมูล)';return}$('submit').disabled=true;try{const r=await fetch('/api/auth/'+mode,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value,token:resetToken,remember:mode==='login'&&$('remember-session').checked,...(mode==='register'?{branch:$('signup-branch').value,roamingBranches:$('signup-roaming').checked?[...document.querySelectorAll('[name=roaming-branch]:checked')].map(el=>el.value):[]}:{})})}),d=await r.json();if(!r.ok){throw Error(d.error||'ไม่สำเร็จ')}$('password').value='';$('confirm').value='';location.assign('/portal')}catch(e){$('message').textContent=e.message;$('submit').disabled=false}};const signupBranches=JSON.parse($('signup-branches-data').textContent||'[]');for(const b of signupBranches){const option=document.createElement('option');option.value=b.id;option.textContent=b.name;$('signup-branch').append(option);const label=document.createElement('label'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=b.id;checkbox.name='roaming-branch';label.append(checkbox,document.createTextNode(b.name));$('signup-roaming-options').append(label)}$('signup-roaming').onchange=()=>{$('signup-roaming-wrap').hidden=!$('signup-roaming').checked};if(mode==='login'&&new URLSearchParams(location.search).get('register')==='1')mode='register';let loginLane='personal';
+try{
+ if(localStorage.getItem('gh-login-lane')==='email')loginLane='email';
+ $('email').value=localStorage.getItem('gh-login-email')||'';
+}catch{}
+function updateLoginLane(){const centralTheme=mode==='setup'||mode==='reset'||mode==='login'&&loginLane==='email';
+$('login-page').setAttribute('data-theme',centralTheme?'central':'personal');
+
+$('login-lanes').hidden=mode!=='login';
+$('email').type=mode==='setup'?'email':'text';$('email-label').textContent=mode==='setup'?'อีเมลเจ้าของ':'ชื่อเล่น / ชื่อผู้ใช้ หรืออีเมลเดิม';$('personal-login').setAttribute('aria-pressed',String(loginLane==='personal'));if(mode==='login'&&loginLane==='personal'){$('title').textContent='เข้าสู่ระบบด้วยชื่อเล่น';$('description').textContent='กรอกชื่อเล่นและรหัสผ่านของตัวเอง หากยังไม่มีบัญชี กดสมัครบัญชีพนักงานด้านล่าง';$('email-label').textContent='ชื่อเล่นของพนักงาน';$('email').placeholder='เช่น แนน02';$('submit').textContent='เข้าสู่ระบบพนักงาน'}else $('email').placeholder='';$('email-login').setAttribute('aria-pressed',String(loginLane==='email'));if(signupPreview&&mode==='register')$('submit').textContent='ทดลองสมัคร · ไม่บันทึก'}$('personal-login').onclick=()=>{loginLane='personal';mode='login';$('email').value='';update()};$('email-login').onclick=()=>{loginLane='email';try{$('email').value=localStorage.getItem('gh-login-email')||''}catch{$('email').value=''}update()};update();</script><script>
+(function(){
+ const stage=document.querySelector('.login-masthead');
+ const brand=document.getElementById('brand-play');
+ if(!stage||!brand||typeof matchMedia!=='function')return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let frame=0,lastPoint=null,shimmerTimer=0;
+ function shine(){
+  if(reduced.matches)return;
+  brand.classList.add('is-shining');
+  clearTimeout(shimmerTimer);
+  shimmerTimer=setTimeout(()=>brand.classList.remove('is-shining'),1100);
+ }
+ function resetTilt(){
+  if(frame)cancelAnimationFrame(frame);
+  frame=0;lastPoint=null;
+  brand.style.removeProperty('--brand-x');brand.style.removeProperty('--brand-y');
+ }
+ stage.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')shine()});
+ stage.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||reduced.matches)return;
+  lastPoint={x:event.clientX,y:event.clientY};
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   if(!lastPoint||reduced.matches)return;
+   const rect=stage.getBoundingClientRect();
+   const x=Math.max(-1,Math.min(1,(lastPoint.x-rect.left)/rect.width*2-1));
+   const y=Math.max(-1,Math.min(1,(lastPoint.y-rect.top)/rect.height*2-1));
+   brand.style.setProperty('--brand-x',(-y*4).toFixed(2)+'deg');
+   brand.style.setProperty('--brand-y',(x*5).toFixed(2)+'deg');
+  });
+ });
+ stage.addEventListener('pointerleave',resetTilt);
+ stage.addEventListener('pointercancel',resetTilt);
+ brand.addEventListener('click',()=>{
+  if(reduced.matches)return;
+  shine();
+  brand.querySelectorAll('.brand-letter').forEach((letter,index)=>{
+   letter.getAnimations().forEach(animation=>animation.cancel());
+   letter.animate([
+    {transform:'translateY(0) rotate(0deg)'},
+    {transform:'translateY(-10px) rotate('+(index%2?4:-4)+'deg)',offset:.4},
+    {transform:'translateY(0) rotate(0deg)'}
+   ],{duration:420,delay:index*24,easing:'ease-out'});
+  });
+ });
+ reduced.addEventListener('change',()=>{
+  resetTilt();brand.classList.remove('is-shining');
+  brand.querySelectorAll('.brand-letter').forEach(letter=>letter.getAnimations().forEach(animation=>animation.cancel()));
+ });
+})();
+</script></body></html>

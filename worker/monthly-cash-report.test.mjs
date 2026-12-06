@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {monthlyCashModel} from './monthly-cash-report.js';
+import {visibleExpenseNames,mergeExpenseNames} from './cash-expense-names.js';
+const model=monthlyCashModel([{id:'a',status:'approved',values:{cashSales:10000,transferSales:20000,lineManSales:1000,lineManFee:0,expenses:500}},{id:'a',status:'submitted',values:{cashSales:999999}}],[{id:'a',name:'เพลา'},{id:'b',name:'ภูดอย'}],'2026-11');
+assert.equal(model.summary.find(r=>r.label==='ยอดรวมสุทธิ').value,'305.00 บาท');
+assert.deepEqual(model.groups.map(g=>g.label),['เพลา · 1 รายงาน']);
+assert(!model.groups[0].rows.some(r=>r.label==='60/40'));
+assert(!JSON.stringify(model).includes('9,999.99'));
+assert.deepEqual(visibleExpenseNames(mergeExpenseNames(['ข้าวใหม่'],[{ref:'ข้าวเดิม'}]),['ข้าวเดิม']),['ข้าวใหม่']);
+console.log('PASS monthly approved totals, historical net GP, all branches and retired expense choices');

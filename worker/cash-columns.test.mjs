@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {defaultCashColumns,validateCashColumns} from './cash-columns.js';
+const admin={id:'a',role:'admin'};
+assert(defaultCashColumns('2026-11').includes('splitSales'));assert(!defaultCashColumns('2026-12').includes('splitSales'));assert(!defaultCashColumns('2027-01').includes('splitSales'));
+assert.deepEqual(validateCashColumns({month:'2026-12',columns:['transferSales','cashSales']},admin),['cashSales','transferSales']);
+for(const columns of [[],['unknown'],['cashSales','cashSales']])assert.throws(()=>validateCashColumns({month:'2026-12',columns},admin));
+assert.throws(()=>validateCashColumns({month:'2026-13',columns:['cashSales']},admin));
+for(const user of [{role:'branch'},{role:'manager',centralEditsLocked:true}])assert.throws(()=>validateCashColumns({month:'2026-12',columns:['cashSales']},user),/สิทธิ์/);
+console.log('PASS monthly column defaults, allowlist, duplicate validation, permissions');
+for(const name of ['บ้านโจ้','เพลา','ภูดอย'])assert(defaultCashColumns('2026-11',name).includes('grabSales'));
+for(const name of ['ท่ารั้ว','แกรนด์ปาร์ค','สันทรายหลวง','เกษตรใหม่'])assert.deepEqual(defaultCashColumns('2026-12',name),['cashSales','transferSales']);
+assert.throws(()=>validateCashColumns({month:'2026-12',columns:['cashSales','splitSales']},admin,'บ้านโจ้'));
+assert.throws(()=>validateCashColumns({month:'2026-11',columns:['cashSales','grabSales']},admin,'ท่ารั้ว'));
+assert.deepEqual(validateCashColumns({month:'2026-11',columns:['cashSales','grabSales']},admin,'ภูดอย'),['cashSales','grabSales']);
+console.log('PASS online branch policy and November cutoff; unsupported saved amounts remain in records');

@@ -1,0 +1,8 @@
+const encoder=new TextEncoder();
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function configKey(secret){if(!secret)throw Error('LINE configuration key missing');return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',encoder.encode(secret)),{name:'AES-GCM'},false,['encrypt','decrypt'])}
+export async function sealLineConfig(value,secret){const iv=crypto.getRandomValues(new Uint8Array(12)),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await configKey(secret),encoder.encode(JSON.stringify(value)));return JSON.stringify({v:1,iv:b64(iv),data:b64(data)})}
+export async function openLineConfig(text,secret){const p=JSON.parse(text);if(p.v!==1)throw Error('Invalid LINE config');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.iv)},await configKey(secret),unb64(p.data))))}
+export async function verifyLineSignature(raw,signature,secret){try{if(!signature||!secret)return false;const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);return await crypto.subtle.verify('HMAC',key,unb64(signature),encoder.encode(raw))}catch{return false}}
+export function linePairTarget(config,event,now=Date.now()){if(!config.pairCode||config.pairExpires<now||event.type!=='message'||event.message?.type!=='text'||event.message.text.trim()!==config.pairCode)return null;const source=event.source||{},type=source.type,id=type==='group'?source.groupId:type==='user'?source.userId:null;return id&&/^[UC][a-f0-9]{32}$/.test(id)?{type,id}:null}

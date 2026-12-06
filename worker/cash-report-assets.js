@@ -1,0 +1,9 @@
+const PREFIX='cash-report-image:';
+export function validCashImage(value){if(typeof value!=='string'||value.length>900000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(value))return false;return true}
+export async function storeCashImage(db,image){if(!validCashImage(image))throw Error('ภาพรายงานไม่ถูกต้อง');const token=crypto.randomUUID();await db.prepare('INSERT INTO documents(id,body,version) VALUES(?,?,1)').bind(PREFIX+token,JSON.stringify({image:image.slice(23),createdAt:Date.now()})).run();return token}
+export async function storeDailyCashPng(db,image){
+ const token=crypto.randomUUID();
+ await db.prepare('INSERT INTO documents(id,body,version) VALUES(?,?,1)').bind(PREFIX+token,JSON.stringify({image,mime:'image/png',createdAt:Date.now()})).run();
+ return token;
+}
+export async function cashReportAsset(req,env){const path=new URL(req.url).pathname;if(!path.startsWith('/cash-report-images/'))return null;const token=path.slice('/cash-report-images/'.length).replace(/\.(jpg|png)$/,'');if(!['GET','HEAD'].includes(req.method)||!/^\w{8}-\w{4}-\w{4}-\w{4}-\w{12}$/.test(token))return new Response('Not found',{status:404});const row=await env.DB?.prepare('SELECT body FROM documents WHERE id=?').bind(PREFIX+token).first();if(!row)return new Response('Not found',{status:404});const doc=JSON.parse(row.body);if(!doc.createdAt||Date.now()-doc.createdAt>30*86400000)return new Response('Report link expired',{status:410});if(!doc.image)return new Response('Not found',{status:404});return new Response(req.method==='HEAD'?null:Uint8Array.from(atob(doc.image),c=>c.charCodeAt(0)),{headers:{'content-type':doc.mime==='image/png'?'image/png':'image/jpeg','cache-control':'private, max-age=86400','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow'}})}

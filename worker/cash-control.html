@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grand House · Cash Control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:#203a2a;font:15px/1.55 system-ui,sans-serif}header{background:#174d33;color:white;padding:20px}header div,main{max-width:1060px;margin:auto}header a{color:white}h1,h2,h3,p{margin:0 0 12px}h1{font-size:26px}h2{font-size:20px}main{padding:18px}section,article{background:white;border:1px solid #dbe8df;border-radius:14px;padding:18px;margin-bottom:14px}label{display:grid;gap:5px;font-weight:600}input,textarea,button,select{font:inherit;border:1px solid #c7dacf;padding:9px 11px;border-radius:8px}input,textarea,select{width:100%;min-width:0}button{background:#216944;color:white;cursor:pointer}button.secondary{background:#eaf3ee;color:#174d33}button:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.toolbar label{flex:1;min-width:160px}.hint{color:#506956;font-size:13px}.error{color:#a52e20}.amount{font-variant-numeric:tabular-nums}.badge{display:inline-block;border-radius:20px;background:#eaf3ee;padding:3px 10px}.selected{outline:2px solid #216944}details{margin:10px 0}summary{cursor:pointer}textarea{resize:vertical}#message{margin:0 0 12px}small{display:block;color:#506956}
+.cash-step[hidden]{display:none}.cash-step{border:0;padding:0;margin:0;min-width:0}.cash-sheet{max-width:680px}.cash-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,155px);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #e6eee9}.cash-row input{text-align:right}.cash-expense input:first-child{text-align:left}.cash-summary{background:#eaf4ec;border-radius:10px;padding:12px;margin:14px 0}.cash-summary .cash-row:last-child{border:0}.cash-summary output,.cash-summary b{text-align:right}.cash-check{margin:12px 0;padding:12px;border-radius:10px;background:#f0f6f2}.cash-check.alert{color:#912b21;background:#fff0e8}.cash-extra{margin:12px 0}.cash-actions{margin-top:14px}
+
+body{background:#fbf5ec;color:#392718}
+header{background:linear-gradient(112deg,#502715,#784727 72%,#91582d);padding:24px 18px}
+header a{display:inline-block;margin-bottom:10px;color:#fff1d7;text-decoration:none}
+header h1{margin-bottom:2px;font-size:clamp(23px,4vw,33px)}
+main{max-width:880px;padding:16px}
+section,article{border-color:#ead9c5;border-radius:18px;box-shadow:0 5px 18px #55311509}
+button{background:#784226;border-color:#784226}
+button.secondary{background:#fbf2e4;color:#683c24;border-color:#e5d0b5}
+input,textarea,select{border-color:#e1cfb9;background:#fffdfa;color:#392718}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #a46434;outline-offset:2px}
+.badge{background:#f5e8d5;color:#704629;font-size:13px;vertical-align:middle}
+.hint,small{color:#6b5b4e}
+.cash-sheet{max-width:none}
+.cash-row{border-color:#f0e5d8;grid-template-columns:minmax(0,1fr) minmax(92px,150px)}
+.cash-row:last-child{border-bottom:0}
+.cash-row input,.money-chip strong{font-variant-numeric:tabular-nums}
+.cash-block{border:1px solid #ecddca;border-radius:13px;padding:11px 14px;margin:10px 0;background:#fffcf7}
+.cash-block-title{display:block;font-size:14px;letter-spacing:.01em;font-weight:750;color:#684126;margin:0 0 5px}
+details.cash-block>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:750;color:#684126;padding:3px 0}
+details.cash-block>summary::after{content:'+';margin-left:auto}
+details.cash-block[open]>summary::after{content:'−'}
+.cash-step h3{font-size:18px;margin:8px 0}
+.cash-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.money-chip{padding:12px 15px;background:#f9edda;border-radius:13px;color:#664021}
+.money-chip small{color:inherit}
+.money-chip strong,.money-chip output{display:block;font-size:clamp(19px,3.8vw,28px);line-height:1.35;font-weight:800}
+.money-chip.is-remit{background:#e8f0e4;color:#2e5338}
+.cash-check{background:#e8f0e4;color:#305139}
+.cash-breakdown{margin:9px 0 16px}
+.cash-breakdown dt,.cash-breakdown dd{margin:0}
+.cash-breakdown dd{text-align:right;font-weight:700}
+@media(max-width:460px){main{padding:10px}section{padding:13px}.cash-block{padding:8px 10px}.cash-row{gap:8px}.cash-stats{gap:7px}.money-chip{padding:10px}.cash-step .toolbar button{flex:1}}
+
+.cash-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.money-chip.is-net{background:#f6e0bd;color:#593415}
+.money-chip output,.money-chip strong{overflow-wrap:anywhere}
+.line-man-net{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7efe2;border-radius:10px;padding:10px 12px;margin:8px 0 0}
+.line-man-net b{display:block;color:#543a24;font-variant-numeric:tabular-nums}
+.cash-check-list{display:flex;flex-wrap:wrap;gap:7px;padding:10px 0}
+.cash-check-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:100px;background:#e8f0e4;color:#2e5338;font-size:13px}
+.cash-check-pill.is-difference{background:#fde9da;color:#8a311e}
+@media(max-width:560px){.cash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-stats .is-net{grid-column:1/-1;grid-row:1}}
+
+/* Daily ledger and historical entry */
+.cash-ledger-wrap{overflow:auto;border:1px solid var(--ui-line,#ddd);border-radius:12px;max-height:65vh}
+.cash-ledger{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cash-ledger th,.cash-ledger td{padding:12px;border-bottom:1px solid var(--ui-line,#ddd);text-align:right;background:#fff}
+.cash-ledger th{position:sticky;top:0;background:var(--ui-soft,#edf1ec);z-index:1;color:var(--ui-ink,#333)}
+.cash-ledger th:first-child,.cash-ledger td:first-child{text-align:left;position:sticky;left:0;z-index:1;border-right:1px solid var(--ui-line,#ddd)}
+.cash-ledger th:first-child{z-index:2}.cash-ledger td.expense-detail{white-space:normal;min-width:180px;max-width:260px;text-align:left}
+.cash-ledger tfoot td{font-weight:750;background:var(--ui-soft,#edf1ec)}
+.cash-ledger .missing{color:#8c8a83}.cash-ledger td small{font-size:11px}.ledger-pills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.ledger-pills span{padding:8px 12px;background:var(--ui-soft,#edf1ec);border-radius:10px}
+.expense-entry{display:grid;grid-template-columns:minmax(130px,1.5fr) minmax(90px,.7fr) minmax(130px,1fr) auto;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--ui-line,#ddd)}
+.expense-entry label{font-size:12px}.expense-entry input{min-width:0;width:100%}.expense-entry button{min-height:42px}
+.history-editor{scroll-margin-top:16px;border:2px solid var(--ui-line,#ddd)}.history-editor h3{margin:16px 0 8px}
+.ledger-origin{font-size:11px;display:inline-block;padding:3px 7px;border-radius:6px;background:var(--ui-soft,#edf1ec);margin-top:4px}
+@media(max-width:600px){.expense-entry{grid-template-columns:1fr 105px}.expense-entry label:nth-child(3){grid-column:1}.expense-entry button{grid-column:2}.cash-ledger-wrap{max-height:58vh}}
+@media print{header,.toolbar,#history-editor,.ledger-actions{display:none!important}.cash-ledger-wrap{max-height:none;overflow:visible}.cash-ledger th,.cash-ledger td:first-child{position:static}main{max-width:none;padding:0}.cash-ledger{font-size:9px}.cash-ledger td,.cash-ledger th{padding:5px}}
+
+.cash-ledger input[data-ledger-key]{width:115px;padding:10px 8px;text-align:right;border:1px solid var(--ui-line,#ddd);border-radius:7px;background:#fffef9;color:var(--ui-ink,#333)}
+.cash-ledger input[data-ledger-key]:focus{border-color:var(--ui-accent,#556b60);outline:2px solid var(--ui-soft,#eee)}
+.cash-ledger tr.is-dirty td{background:#fff8e9}.cash-ledger .ledger-expenses{min-width:230px}.cash-ledger .expense-list{min-width:470px}.cash-ledger td.expense-detail:has(details[open]){min-width:530px;max-width:600px}.cash-ledger .expense-entry{grid-template-columns:1.3fr 105px 1fr auto;white-space:normal}.cash-ledger .expense-entry input{min-width:0}.cash-ledger details>label{white-space:normal}
+.column-picker{padding:14px;border:1px solid var(--ui-line,#ddd);border-radius:12px;margin:16px 0;background:var(--ui-soft,#eee)}
+.column-options{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}.column-options label{display:flex;align-items:center;gap:6px;font-weight:500}.column-options input{width:18px;height:18px}
+.grid-save-bar{position:sticky;bottom:0;display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px 0;background:var(--ui-paper,#fafafa);border-top:1px solid var(--ui-line,#ddd);z-index:3}.grid-save-bar label{flex:1;min-width:220px}
+@media print{.column-picker,.grid-save-bar{display:none!important}.cash-ledger input{border:0!important;padding:0!important;width:75px!important}}
+
+/* Full-page ledger: the document scrolls, never a nested table viewport. */
+@media screen {
+body.cash-page.cash-ledger-wide main{width:100%;max-width:none;padding:20px clamp(12px,2vw,36px)}
+body.cash-page.cash-ledger-wide header>div{max-width:none;padding-inline:clamp(0px,1vw,18px)}
+body.cash-page.cash-ledger-wide #view>section{padding:clamp(12px,1.5vw,24px)}
+body.cash-page.cash-ledger-wide .cash-ledger-wrap{max-height:none;overflow:visible;border-radius:12px}
+body.cash-page.cash-ledger-wide .cash-ledger{width:100%;table-layout:fixed;white-space:normal;font-size:clamp(11px,.78vw,14px)}
+body.cash-page.cash-ledger-wide .cash-ledger th,body.cash-page.cash-ledger-wide .cash-ledger td{padding:10px 5px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+body.cash-page.cash-ledger-wide .cash-ledger th:first-child{width:48px}
+body.cash-page.cash-ledger-wide .cash-ledger th:nth-last-child(3){width:145px}
+body.cash-page.cash-ledger-wide .cash-ledger th:nth-last-child(2){width:88px}
+body.cash-page.cash-ledger-wide .cash-ledger th:last-child{width:90px}
+body.cash-page.cash-ledger-wide .cash-ledger td.expense-detail,body.cash-page.cash-ledger-wide .cash-ledger td.expense-detail:has(details[open]){min-width:0;max-width:none;text-align:left}
+body.cash-page.cash-ledger-wide .cash-ledger .ledger-expenses,body.cash-page.cash-ledger-wide .cash-ledger .expense-list{min-width:0}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-entry{grid-template-columns:minmax(0,1fr);gap:7px}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-entry>*{grid-column:1}
+body.cash-page.cash-ledger-wide .cash-ledger input[data-ledger-key]{width:100%;min-width:0;padding:9px 3px;font-size:clamp(11px,.82vw,14px);appearance:textfield;-moz-appearance:textfield}
+body.cash-page.cash-ledger-wide .cash-ledger input[data-ledger-key]::-webkit-inner-spin-button,body.cash-page.cash-ledger-wide .cash-ledger input[data-ledger-key]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-entry input,body.cash-page.cash-ledger-wide .cash-ledger details>label input{width:100%;min-width:0;font-size:12px}
+body.cash-page.cash-ledger-wide .cash-ledger button{max-width:100%;white-space:normal;padding:7px 5px;font-size:11px}
+body.cash-page.cash-ledger-wide .grid-save-bar{position:static;padding:18px 0 0;margin-top:4px}
+}
+@media screen and (max-width:760px){
+body.cash-page.cash-ledger-wide .cash-ledger-wrap{border:0}
+body.cash-page.cash-ledger-wide .cash-ledger,body.cash-page.cash-ledger-wide .cash-ledger tbody,body.cash-page.cash-ledger-wide .cash-ledger tfoot{display:block}
+body.cash-page.cash-ledger-wide .cash-ledger thead{display:none}
+body.cash-page.cash-ledger-wide .cash-ledger tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;margin-bottom:14px;border:1px solid var(--ui-line,#ddd);border-radius:14px;background:#fff}
+body.cash-page.cash-ledger-wide .cash-ledger td{display:block;position:static;padding:0;border:0;text-align:left;min-width:0;background:transparent;overflow-wrap:anywhere}
+body.cash-page.cash-ledger-wide .cash-ledger td:before{content:attr(data-label);display:block;font-size:11px;color:var(--ui-muted,#777);margin-bottom:4px}
+body.cash-page.cash-ledger-wide .cash-ledger td:first-child{grid-column:1/-1;font-size:16px;font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--ui-line,#ddd)}
+body.cash-page.cash-ledger-wide .cash-ledger td.expense-detail{grid-column:1/-1}
+body.cash-page.cash-ledger-wide .cash-ledger input[data-ledger-key]{font-size:16px;min-height:44px;padding:9px}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-entry{grid-template-columns:minmax(0,1fr) 100px}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-entry>*{grid-column:auto}
+body.cash-page.cash-ledger-wide .cash-ledger tfoot td{font-size:13px}
+body.cash-page.cash-ledger-wide .cash-ledger tfoot td:before{display:block}
+body.cash-page.cash-ledger-wide .cash-ledger tfoot tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.cash-page.cash-ledger-wide .cash-ledger tfoot td:first-child:before,body.cash-page.cash-ledger-wide .cash-ledger tfoot td[colspan]{display:none}
+}
+
+/* Compact daily rows and a roomy expense picker outside the table. */
+body.cash-page.cash-ledger-wide .cash-ledger .ledger-sales-head{background:#eaf5ef;color:#456456}
+body.cash-page.cash-ledger-wide .cash-ledger .ledger-total-head{background:#f5edfc;color:#684f7b}
+body.cash-page.cash-ledger-wide .cash-ledger .ledger-tools-head{background:#fff0e5;color:#805849}
+body.cash-page.cash-ledger-wide .cash-ledger tbody td{vertical-align:middle;padding-block:12px}
+body.cash-page.cash-ledger-wide .cash-ledger tr.is-dirty td{background:#fffbf1}
+body.cash-page.cash-ledger-wide .cash-ledger tr.is-dirty td:first-child{border-left:3px solid #ce9d55}
+body.cash-page.cash-ledger-wide .cash-ledger .cell-fee{font-size:10px;line-height:1.4;margin-top:5px;color:#7e7386}
+body.cash-page.cash-ledger-wide .cash-ledger .expense-open{background:#f2eafb;color:#755385;border:1px solid #e1d3ee;padding:8px 7px;border-radius:10px}
+.expense-brief{max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:5px;font-size:11px}
+#ledger-expense-dialog{width:min(850px,calc(100% - 32px));max-height:88dvh;padding:0;border:1px solid #e5d8e9;border-radius:22px;color:var(--ui-ink,#443b50);background:#fffdfb;box-shadow:0 24px 80px #40314725}
+#ledger-expense-dialog::backdrop{background:#352c4566;backdrop-filter:blur(3px)}
+#ledger-expense-form{padding:22px}
+.expense-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #eee2ee;padding-bottom:14px;margin-bottom:14px}
+.expense-dialog-head h2{margin:2px 0 0}.expense-dialog-head button{width:40px;min-height:40px}
+#ledger-expense-dialog .expense-entry{grid-template-columns:minmax(160px,1.4fr) 115px minmax(140px,1fr) 48px;gap:10px;padding:16px 0;white-space:normal}
+#ledger-expense-dialog .expense-entry label{font-size:13px}#ledger-expense-dialog input,#ledger-expense-dialog select{width:100%;min-width:0;min-height:44px}
+#ledger-expense-dialog input#expense-catalog-dialog{width:min(850px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid #d5e8df;border-radius:18px;padding:22px;color:#24483e}.catalog-row{display:grid;grid-template-columns:minmax(120px,1fr) auto auto;gap:8px;margin:10px 0}#expense-catalog-dialog::backdrop{background:#193d3355}@media(max-width:600px){.catalog-row{grid-template-columns:1fr 1fr}.catalog-row input{grid-column:1/-1}}[hidden]{display:none!important}#ledger-expense-dialog [data-expense-ref]:not([hidden]){margin-top:8px}
+.expense-day-note{margin:18px 0}.expense-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#f6f0fb;border-radius:14px;padding:14px;margin-top:20px}
+.expense-dialog-foot>small{flex:1 0 100%}.expense-dialog-foot>div{display:flex;gap:8px}
+@media(max-width:650px){#ledger-expense-form{padding:16px}#ledger-expense-dialog .expense-entry{grid-template-columns:minmax(0,1fr) 110px}#ledger-expense-dialog .expense-entry label:nth-child(3){grid-column:1}#ledger-expense-dialog .expense-entry button{grid-column:2}.expense-dialog-foot>div{width:100%}.expense-dialog-foot button{flex:1}}
+@media print{#ledger-expense-dialog{display:none!important}}
+.cash-report-nav{margin-bottom:18px;align-items:stretch}.cash-report-nav button[aria-pressed="true"]{box-shadow:0 0 0 2px #b7dac9}.report-channel-toggle{display:flex;align-items:center;gap:8px;margin:14px 0}.report-channel-toggle input{width:18px;height:18px}.expense-report-table{width:100%;border-collapse:collapse}.expense-report-table th,.expense-report-table td{padding:10px;border-bottom:1px solid var(--ui-line,#d5e8df);text-align:left}.expense-report-table th:last-child,.expense-report-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}.expense-report-table tfoot{background:var(--ui-soft,#e8f5ef)}.sales-report-table td,.sales-report-table th{padding:10px;border-bottom:1px solid var(--ui-line,#d5e8df)}
+#expense-catalog-dialog{width:min(850px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid #d5e8df;border-radius:18px;padding:22px;color:#24483e}.catalog-row{display:grid;grid-template-columns:minmax(120px,1fr) auto auto;gap:8px;margin:10px 0}#expense-catalog-dialog::backdrop{background:#193d3355}@media(max-width:600px){.catalog-row{grid-template-columns:1fr 1fr}.catalog-row input{grid-column:1/-1}}[hidden]{display:none!important}@media(max-width:700px){body.cash-branch-mobile{font-size:16px}.cash-branch-mobile header{padding:16px}.cash-branch-mobile header h1{font-size:22px}.cash-branch-mobile main{padding:12px 10px 32px}.cash-branch-mobile section{padding:16px;border-radius:18px}.cash-branch-mobile .grid{grid-template-columns:1fr}.cash-branch-mobile input,.cash-branch-mobile select,.cash-branch-mobile textarea{font-size:18px;min-height:50px;padding:12px}.cash-branch-mobile label{font-size:15px}.cash-branch-mobile .cash-row:has(input){grid-template-columns:1fr;gap:7px;padding:13px 0}.cash-branch-mobile .cash-row input{text-align:right;font-size:21px}.cash-branch-mobile .cash-stats{grid-template-columns:1fr;gap:10px}.cash-branch-mobile .cash-stats .is-net{grid-column:auto;grid-row:auto}.cash-branch-mobile .money-chip{padding:16px}.cash-branch-mobile .money-chip strong,.cash-branch-mobile .money-chip output{font-size:25px}.cash-branch-mobile .cash-breakdown .cash-row{grid-template-columns:1fr;text-align:left;gap:4px;padding:12px 0}.cash-branch-mobile .cash-breakdown dd{margin:0;text-align:right;font-size:19px;font-weight:700}.cash-branch-mobile .expense-entry{grid-template-columns:1fr;padding:16px 0}.cash-branch-mobile .expense-entry label,.cash-branch-mobile .expense-entry button{grid-column:1}.cash-branch-mobile .expense-entry button{justify-self:end;min-width:90px}.cash-branch-mobile button{min-height:50px;font-size:16px}.cash-branch-mobile .cash-actions{display:grid;grid-template-columns:1fr;width:100%;gap:10px}.cash-branch-mobile .cash-actions button,.cash-branch-mobile button[value=approve],.cash-branch-mobile button[value=central-approve],.cash-branch-mobile #cash-next{width:100%;min-height:54px}.cash-branch-mobile .hint{font-size:14px}.cash-branch-mobile .toolbar label{min-width:0;width:100%}}
+@media screen and (max-width:760px){
+.cash-report{min-width:0;overflow-wrap:anywhere}
+.cash-report .toolbar{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.cash-report .toolbar label{min-width:0}
+.cash-report :is(button,select,input[type="month"]){min-height:44px;max-width:100%;font-size:16px}
+.cash-report button{white-space:normal;overflow-wrap:anywhere}
+.cash-report .ledger-pills,.cash-report .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cash-report .ledger-pills b{display:block}
+.cash-report .grid article{min-width:0;padding:12px;margin:0}
+.cash-report .grid article h2{margin:4px 0 0;font-size:17px}
+.cash-report .expense-brief{max-width:none;white-space:normal;overflow:visible;font-size:13px}
+body.cash-page.cash-ledger-wide .cash-ledger td::before{font-size:13px}
+.cash-report .expense-report-table{table-layout:fixed}
+.cash-report .expense-report-table :is(th,td):last-child{width:42%}
+.cash-report .sales-report-table,.cash-report .sales-report-table tbody{display:block;white-space:normal}
+.cash-report .sales-report-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cash-report .sales-report-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0;padding:12px;border:1px solid var(--ui-line,#d5e8df);border-radius:12px}
+.cash-report .sales-report-table td{min-width:0;border:0;padding:0;text-align:start}
+.cash-report .sales-report-table td:first-child{grid-column:1/-1;font-weight:700}
+.cash-report .sales-report-table td:not(:first-child)::before{content:attr(data-label);display:block;font-size:13px;color:var(--ui-muted,#506956)}
+}
+html[data-gh-bento] .ledger-pills>.ledger-gross-highlight{background:#d6f0dd;color:#174b31;border:1px solid #91b79c;font-weight:750}
+.ledger-gross-highlight b{font-size:1.35rem;white-space:nowrap}
+@media(max-width:700px){.ledger-gross-highlight{grid-column:1/-1}}
+</style></head><body class="cash-page">
+<header><div><a href="/portal">← กลับระบบ Grand House</a><h1>Cash Control · ปิดยอดประจำวัน</h1><a href="/finance" id="finance-link" hidden>รายงานการจัดสรร</a></div></header>
+<main><section id="cash-date-toolbar" class="toolbar"><label>วันที่ปิดยอด<input id="date" type="date"></label><button id="reload" class="secondary">โหลดข้อมูลล่าสุด</button></section>
+<section id="demo-banner" hidden><b>โหมดทดลองปิดยอดประจำวัน</b><p class="hint">ใช้ตัวเลขตัวอย่างได้ ข้อมูลจะหายเมื่อรีเฟรชหรือปิดหน้านี้</p><div class="toolbar"><button id="demo-fill" class="secondary">ใส่ยอดตัวอย่าง</button><button id="demo-reset" class="secondary">เริ่มทดลองใหม่</button></div></section><details id="image-import-info" hidden><summary>ผลนำเข้ายอดจากภาพ 7 สาขา · เปิดดูรายละเอียด</summary><div id="image-import-result"></div></details><p id="message" role="status"></p><div id="view"></div></main><dialog id="expense-catalog-dialog" aria-labelledby="catalog-title"><h2 id="catalog-title">จัดการชื่อค่าใช้จ่าย</h2><p class="hint">แก้ไขเฉพาะตัวเลือกสำหรับครั้งถัดไป ไม่เปลี่ยนชื่อหรือยอดในประวัติเดิม</p><p id="catalog-message" role="status"></p><div id="catalog-rows"></div><button type="button" id="catalog-close">ปิด</button></dialog>
+<script>
+/* CASH_IMAGE_SCRIPT */
+const demo = false;
+const date=document.getElementById('date'),view=document.getElementById('view'),message=document.getElementById('message');
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date());
+date.value=date.max=today;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>(n/100).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const statusLabel={draft:'กำลังตรวจนับ',submitted:'รอผู้ตรวจยืนยัน',approved:'ปิดยอดแล้ว'};
+const eventStatus=e=>e?.source==='central-summary'?'ส่วนกลางบันทึกแล้ว':e?.approvedByCentral?'ส่วนกลางยืนยันแล้ว':e?.source==='central-history'?'บันทึกย้อนหลังแล้ว':statusLabel[e?.status]||'ยังไม่บันทึก';
+const actionLabel={'central-record':'ส่วนกลางบันทึกยอด',count:'บันทึกการนับ',submit:'ส่งปิดยอด',recount:'ตรวจนับซ้ำ',approve:'ยืนยันปิดยอด',adjust:'เจ้าของแก้ไขยอด',historical:'ส่วนกลางบันทึกย้อนหลัง','central-approve':'ส่วนกลางยืนยันแทนสาขา'};
+let data,selected,loading=false,saving=false,adjusting=false,ledgerLinkApplied=false;
+const setMessage=(text,error=false)=>{message.textContent=text;message.className=error?'error':''};
+const viewedBranch=new URLSearchParams(location.search).get('viewBranch');
+const url=(branch='')=>'/api/central/cash-control?'+new URLSearchParams({date:date.value,branch,...(viewedBranch===null?{}:{viewBranch:viewedBranch})});
+const demoRecords=new Map();
+const demoUser={id:'demo-branch',role:'branch',email:'ผู้ส่งยอดทดลอง'};
+function requestDemo(options){
+ const saved=demoRecords.get(date.value)||{version:0,events:[]};
+ if(!options)return {user:demoUser,branches:[{...demoBranch,...saved}]};
+ const input=JSON.parse(options.body);
+ const next={...updateCashClose(saved,input,demoUser),version:saved.version+1};
+ demoRecords.set(date.value,next);
+ return next;
+}
+async function request(target,options){
+ if(demo)return requestDemo(options);
+
+ let response;
+ try{response=await fetch(target,{signal:AbortSignal.timeout(25000),...options})}catch{throw Error('เชื่อมต่อไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่')}
+ if(response.status===401){location.assign('/login');throw Error('กรุณาเข้าสู่ระบบ')}
+ const result=await response.json();
+ if(!response.ok)throw Error(result.error||'ทำรายการไม่สำเร็จ');
+ return result;
+}
+async function load(){
+ if(saving||loading)return;
+ loading=true;date.disabled=true;view.innerHTML='';setMessage('กำลังโหลด…');
+ try{data=await request(url());if(!ledgerLinkApplied){ledgerLinkApplied=true;const q=new URLSearchParams(location.search),branch=q.get('ledgerBranch'),month=q.get('ledgerMonth');if(['admin','manager'].includes(data.user.role)&&data.branches.some(b=>b.id===branch)&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month||'')){selected=branch;ledgerMonth=month;reportMode='ledger'}}if(data.expenseNames)expenseNames=data.expenseNames;if(['admin','manager'].includes(data.user.role)&&!data.user.centralEditsLocked)loadImageImportInfo();adjusting=false;setMessage('');if(reportMode==='ledger')await loadLedger();else if(reportMode==='month')await loadMonthlyReport();else render()}catch(e){setMessage(e.message,true)}
+ finally{loading=false;date.disabled=false}
+}
+async function loadImageImportInfo(){try{const r=await request('/api/central/cash-image-import');document.getElementById('image-import-info').hidden=false;document.getElementById('image-import-result').innerHTML='<p>นำเข้า '+r.imported+' วัน · มีข้อมูลเดิม '+r.existing+' วัน (ไม่เขียนทับ)</p>'+[...r.conflicts,...r.warnings].map(t=>'<p>'+esc(t)+'</p>').join('')}catch{}}
+function amountInput(key,label,value){
+ return '<label>'+esc(label)+' (บาท)<input name="'+key+'" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" required value="'+(value===undefined?'':(value/100).toFixed(2))+'"></label>';
+}
+function lineManDeduction(cents){return Math.round(cents*322/1000)}
+function differencePill(label,value){
+ return '<span class="cash-check-pill '+(value?'is-difference':'')+'"><b>'+esc(label)+'</b> '+(value?(value>0?'+':'')+money(value)+' บาท':'ตรงยอด')+'</span>';
+}
+const showLineManNet=()=>String(data?.branches.find(b=>b.id===selected)?.name||'').trim()==='เพลา';
+function summary(v){
+ if(!v)return '';
+ const expected=v.float+v.cashSales-v.expenses-v.envelope;
+ const grab=v.grabSales||0,lineMan=v.lineManSales||0,fee=v.lineManFee??lineManDeduction(lineMan);
+ const gross=v.cashSales+v.transferSales+(v.splitSales||0)+grab+lineMan;
+ const float=v.currentFloat??v.nextFloat;
+ const remittance=(v.depositCash??((v.cashSales||0)-(v.expenses||0)));
+ const expectedRemittance=remittance;
+ const expenseDetails=v.expenseLines?.length?'<ul class="hint">'+v.expenseLines.map(line=>'<li>'+esc(line.ref||'ค่าใช้จ่าย')+' · '+money(line.amount)+' บาท'+(line.note?' · '+esc(line.note):'')+'</li>').join('')+'</ul>':'';
+ const row=(name,amount)=>'<div class="cash-row"><dt>'+esc(name)+'</dt><dd>'+money(amount)+' บาท</dd></div>';
+ return '<div class="cash-stats"><div class="money-chip"><small>ยอดขายก่อนหัก</small><strong>'+money(gross)+' บาท</strong></div>'+(showLineManNet()?'<div class="money-chip is-net"><small>ยอดหลังหัก LINE MAN</small><strong>'+money(gross-fee)+' บาท</strong></div>':'')+'<div class="money-chip is-remit"><small>เงินสดนำส่ง</small><strong>'+money(remittance)+' บาท</strong></div></div>'+
+ (v.historical?'<p class="hint">บันทึกย้อนหลังโดยส่วนกลาง</p>':'')+
+ '<dl class="cash-block cash-breakdown">'+row('เงินสด',v.cashSales)+row('เงินโอน',v.transferSales)+((v.splitSales||date.value<'2026-12-01')?row('60/40',v.splitSales||0):'')+(grab?row('Grab',grab):'')+
+ (lineMan?row(v.lineManBasis==='net'?'LINE MAN สุทธิ (ไม่หักซ้ำ)':'LINE MAN ก่อนหัก',lineMan)+row(v.lineManFee===undefined?'ค่าธรรมเนียม LINE MAN คำนวณย้อนหลัง 32.2%':'ค่าธรรมเนียม LINE MAN 32.2%',fee)+row('LINE MAN หลังหัก',lineMan-fee):'')+
+ row('ค่าใช้จ่ายเงินสด',v.expenses)+row('เงินสดที่ควรนำส่งหลังหักค่าใช้จ่าย',expectedRemittance)+(v.currentFloat===undefined?'':row('เงินทอนที่กันไว้จริง',v.currentFloat))+'</dl>'+expenseDetails;
+}
+function shortAmount(key,label,value){
+ return '<label class="cash-row">'+esc(label)+'<input aria-label="'+esc(label)+' (บาท)" name="'+key+'" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" required value="'+(value===undefined?'':(value/100).toFixed(2))+'" placeholder="บาท"></label>';
+}
+function closeForm(v,branchName,direct=false){
+ const rows=v.expenseLines|| (v.expenses?[{amount:v.expenses,ref:v.expenseRef}]:[]);
+ const expenseRows=(rows.length?rows:[{}]).map(expenseRow).join('');
+ return '<form id="close-form" class="cash-sheet">'+(direct?'<p class="hint">เว็บกลางบันทึกยอดได้ทันที · แก้ไขภายหลังได้และเก็บประวัติเดิม</p>':adjusting?'<p class="hint">แก้จากยอดเดิม · เมื่อส่งยอดแก้ไข จะกลับไปรอผู้ตรวจอีกบัญชียืนยัน</p>':'')+'<input type="hidden" name="closeMode" value="summary"><fieldset id="cash-sales-step" class="cash-step"><h3>'+(direct?'บันทึกยอดขาย':'1. สรุปยอดขาย')+'</h3>'+ (direct?'<input type="hidden" name="lineManBasis" value="'+(v.lineManBasis==='net'?'net':'gross')+'">':'')+
+ '<div class="cash-block"><h4 class="cash-block-title">ยอดหน้าร้าน</h4>'+channelAmount('cashSales','เงินสด',v.cashSales)+channelAmount('transferSales','เงินโอน',v.transferSales)+channelAmount('splitSales','60/40',v.splitSales??0)+
+ '</div><details '+(!activeCashColumns().some(k=>['grabSales','lineManSales'].includes(k))&&!v.grabSales&&!v.lineManSales?'hidden':'')+' class="cash-block" '+(/เพลา/.test(branchName)||v.grabSales||v.lineManSales?'open':'')+'><summary>ยอดออนไลน์ <span id="cash-online-total"></span></summary>'+
+ channelAmount('grabSales','Grab',v.grabSales??0)+channelAmount('lineManSales',direct&&v.lineManBasis==='net'?'LINE MAN สุทธิตามข้อมูลเดิม':'LINE MAN ก่อนหัก',v.lineManSales??0)+'<div class="line-man-net"><div><small>หักค่าธรรมเนียม 32.2%</small><b id="cash-lm-fee">—</b></div><div><small>LINE MAN หลังหัก</small><b id="cash-lm-net">—</b></div></div></details>'+
+ '<details class="cash-block" '+(rows.length?'open':'')+'><summary>ค่าใช้จ่าย <span id="cash-expense-total"></span></summary>'+'<div class="expense-list">'+expenseRows+'</div><button type="button" class="secondary" data-expense-add>＋ เพิ่มค่าใช้จ่าย</button></details>'+
+ '<div class="cash-stats"><div class="money-chip"><small>ยอดขายก่อนหัก</small><output id="cash-sales-total">—</output></div><div class="money-chip is-net"><small>ยอดหลังหัก LINE MAN</small><output id="cash-sales-net">—</output></div><div class="money-chip is-remit"><small>เงินสดหลังหักค่าใช้จ่าย</small><output id="cash-remittance-overview">—</output></div></div>'+
+ '<p class="hint">กรอก 60/40 และยอดออนไลน์เฉพาะส่วนที่ยังไม่รวมในเงินสดหรือเงินโอน เงินสดนำส่งคำนวณจากยอดเงินสดลบค่าใช้จ่าย ไม่รวมเงินโอน 60/40 หรือเงินทอน</p>'+
+ '<div class="cash-block">'+shortAmount('currentFloat','เงินทอนที่กันไว้จริง',v.currentFloat)+'</div>'+
+ '<p class="hint">เงินทอนแยกจากยอดขายและเงินสดนำส่ง</p>'+
+ (direct?'<label>หมายเหตุ / เหตุผลแก้ไข (ถ้ามี)<textarea name="note" maxlength="500"></textarea></label><div id="cash-confirm-summary" hidden></div><div class="toolbar cash-actions"><button type="submit" value="central-record">'+(adjusting?'บันทึกการแก้ไข':'บันทึกยอด')+'</button>'+(adjusting?'<button type="button" class="secondary" id="cancel-adjust">ยกเลิก</button>':'')+'</div></fieldset></form>':'<button type="button" id="cash-next">ตรวจยอดก่อนส่ง →</button></fieldset>'+
+ '<fieldset id="cash-count-step" class="cash-step" hidden><h3>2. ตรวจยอดก่อนส่ง</h3><p class="hint">สรุปจากข้อ 1 อัตโนมัติ ตรวจสอบแล้วส่งให้คนที่สองยืนยัน</p><div id="cash-confirm-summary"></div>'+
+ '<div class="toolbar cash-actions"><button type="button" class="secondary" id="cash-back">← กลับไปแก้ยอด</button>'+
+ (adjusting?'<button value="adjust">ยืนยันส่งยอดแก้ไข</button><button type="button" class="secondary" id="cancel-adjust">ยกเลิก</button>':'<button value="submit">ยืนยันส่งยอด</button>')+'</div></fieldset></form>');
+}
+let expenseNames=['ข้าว','น้ำดื่ม','ถุงบรรจุอาหาร','น้ำมัน','แก๊ส','ค่าขนส่ง','อุปกรณ์ทำความสะอาด'];
+let expenseSequence=0;
+function expenseRow(line={}){
+ const i=expenseSequence++,names=[...new Set([...expenseNames,line.ref].filter(Boolean))];
+ return '<div class="expense-entry"><label>รายการค่าใช้จ่าย<select data-expense-pick aria-label="เลือกรายการค่าใช้จ่าย"><option value="">เลือกรายการที่ใช้บ่อย</option>'+names.map(name=>'<option value="'+esc(name)+'" '+(name===line.ref?'selected':'')+'>'+esc(name)+'</option>').join('')+'<option value="__new__">＋ เพิ่มชื่อใหม่</option></select><input data-expense-ref name="expenseRef'+i+'" maxlength="160" placeholder="พิมพ์ชื่อใหม่ เช่น ข้าวสาร" value="'+esc(line.ref||'')+'" hidden></label><label>ราคา (บาท)<input data-expense-amount name="expenseAmount'+i+'" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" value="'+(line.amount===undefined?'':(line.amount/100).toFixed(2))+'" placeholder="0.00"></label><label>หมายเหตุ / เลขอ้างอิง<input data-expense-note name="expenseNote'+i+'" maxlength="240" placeholder="ไม่บังคับ" value="'+esc(line.note||'')+'"></label><button type="button" class="secondary" data-expense-remove aria-label="ลบรายการค่าใช้จ่าย">ลบ</button></div>';
+}
+function collectExpenseLines(form){return [...form.querySelectorAll('.expense-entry')].map(row=>({ref:row.querySelector('[data-expense-ref]').value,amount:row.querySelector('[data-expense-amount]').value||'0',note:row.querySelector('[data-expense-note]').value}))}
+view.addEventListener('click',e=>{
+ const add=e.target.closest('[data-expense-add]'),remove=e.target.closest('[data-expense-remove]');
+ if(!add&&!remove||saving)return;
+ const form=e.target.closest('.ledger-expenses')||e.target.closest('form');if(!form)return;
+ if(add){if(form.querySelectorAll('.expense-entry').length>=100){setMessage('เพิ่มได้สูงสุด 100 รายการ',true);return}form.querySelector('.expense-list').insertAdjacentHTML('beforeend',expenseRow());form.querySelector('.expense-entry:last-child select').focus()}
+ if(remove)remove.closest('.expense-entry').remove();
+ if(form.id==='ledger-expense-form')updateExpenseDialogTotal();else if(form.classList.contains('ledger-expenses'))markLedgerRow(form.closest('[data-grid-day]'));else if(form.id==='close-form')updateCashPreview(form);else updateHistoryPreview();
+});
+let ledgerMonth=today.slice(0,7),ledgerData=null,historyEdit=null,historyRecord=null;
+const canHistory=()=>data&&['admin','manager'].includes(data.user.role)&&!data.user.centralEditsLocked;
+function ledgerTotals(rows){return rows.reduce((a,r)=>{const v=r.values;for(const k of ['cashSales','transferSales','splitSales','grabSales','lineManSales','expenses'])a[k]+=v[k]||0;a.fee+=((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0)));return a},{cashSales:0,transferSales:0,splitSales:0,grabSales:0,lineManSales:0,expenses:0,fee:0})}
+const ledgerGross=v=>(v.cashSales||0)+(v.transferSales||0)+(v.splitSales||0)+(v.grabSales||0)+(v.lineManSales||0);
+async function loadLedger(){
+ setMessage('กำลังโหลดตารางรายวัน…');
+ try{ledgerData=await request(url()+'&report=ledger&month='+ledgerMonth);if(ledgerData.expenseNames)expenseNames=ledgerData.expenseNames;setMessage('');render()}catch(e){ledgerData=null;setMessage(e.message,true);render()}
+}
+const channelLabels={cashSales:'เงินสด',transferSales:'ยอดเงินโอน',splitSales:'60/40',grabSales:'Grab',lineManSales:'LINE MAN'};
+const channelKeys=Object.keys(channelLabels);
+const defaultColumns=(month,branchName)=>channelKeys.filter(k=>(k!=='splitSales'||month<'2026-12')&&(!['grabSales','lineManSales'].includes(k)||branchName===undefined||['บ้านโจ้','เพลา','ภูดอย'].includes(String(branchName).trim())));
+const activeCashColumns=()=>data?.branches.find(b=>b.id===selected)?.columns||defaultColumns(date.value.slice(0,7),data?.branches.find(b=>b.id===selected)?.name);
+function channelAmount(key,label,value){return activeCashColumns().includes(key)||value?shortAmount(key,label,value):'<input type="hidden" name="'+key+'" value="0">'}
+let ledgerDrafts=new Map(),ledgerBatchNote='';
+function guardLedgerDrafts(){if(!ledgerDrafts.size)return true;if(!confirm('มีข้อมูลที่ยังไม่บันทึก ต้องการยกเลิกข้อมูลที่กรอกไว้?'))return false;ledgerDrafts.clear();ledgerBatchNote='';return true}
+window.addEventListener('beforeunload',e=>{if(ledgerDrafts.size){e.preventDefault();e.returnValue=''}});
+const currentLedgerColumns=()=>ledgerData?.columns?.[selected]||{columns:defaultColumns(ledgerMonth,data?.branches.find(b=>b.id===selected)?.name),version:0};
+function newLedgerDraft(day){
+ if(ledgerDrafts.has(day))return ledgerDrafts.get(day);
+ const original=ledgerData.records.find(r=>r.id===selected&&r.date===day);
+ const values=Object.fromEntries(channelKeys.map(k=>[k,((original?.values[k]||0)/100).toFixed(2)]));
+ values.lineManBasis='net';
+ values.expenseLines=(original?.values.expenseLines||[]).map(l=>({...l,amount:(l.amount/100).toFixed(2)}));
+ if(original?.values.currentFloat!==undefined)values.currentFloat=(original.values.currentFloat/100).toFixed(2);
+ const d={day,version:original?.version||0,values,note:'',existing:!!original};ledgerDrafts.set(day,d);return d;
+}
+function gridModel(day,original){
+ const d=ledgerDrafts.get(day);if(!d)return original?.values||{};
+ const v=Object.fromEntries(channelKeys.map(k=>[k,Math.round(Number(d.values[k]||0)*100)]));
+ v.expenseLines=d.values.expenseLines.map(l=>({...l,amount:Math.round(Number(l.amount||0)*100)}));
+ v.expenses=v.expenseLines.reduce((a,l)=>a+l.amount,0);v.lineManBasis=d.values.lineManBasis||'net';v.lineManFee=v.lineManBasis==='net'?0:lineManDeduction(v.lineManSales);return v;
+}
+function markLedgerRow(row){
+ const day=row.dataset.gridDay,d=newLedgerDraft(day);
+ row.querySelectorAll('[data-ledger-key]').forEach(el=>{d.values[el.dataset.ledgerKey]=el.value||'0'});
+ const expenseScope=row.querySelector('.ledger-expenses');if(expenseScope)d.values.expenseLines=collectExpenseLines(expenseScope);
+ const note=row.querySelector('[data-ledger-note]');if(note)d.note=note.value;
+ row.classList.add('is-dirty');const badge=row.querySelector('.ledger-origin');if(badge)badge.textContent='ยังไม่บันทึก';updateLedgerRow(row);updateGridTotals();
+}
+function updateLedgerRow(row){
+ const day=row.dataset.gridDay,r=ledgerData.records.find(r=>r.id===selected&&r.date===day),v=gridModel(day,r);
+ const values={gross:ledgerGross(v),fee:((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0))),expenses:v.expenses||0,net:ledgerGross(v)-(((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0))))-(v.expenses||0),cash:(v.depositCash??((v.cashSales||0)-(v.expenses||0)))};
+ for(const [key,value] of Object.entries(values))row.querySelectorAll('[data-row-total="'+key+'"]').forEach(el=>el.textContent=money(value));
+}
+function updateGridTotals(){
+ const records=ledgerData.records.filter(r=>r.id===selected),days=new Set([...records.map(r=>r.date),...ledgerDrafts.keys()]);
+ const total=ledgerTotals([...days].map(day=>({values:gridModel(day,records.find(r=>r.date===day))})));
+ const gross=ledgerGross(total),values={...total,gross,online:total.grabSales+total.lineManSales,net:gross-total.fee-total.expenses,cash:total.cashSales-total.expenses};
+ for(const [key,value] of Object.entries(values))view.querySelectorAll('[data-grid-total="'+key+'"]').forEach(el=>el.textContent=money(value));
+ const count=document.getElementById('ledger-draft-count');if(count)count.textContent=ledgerDrafts.size+' วันที่ยังไม่บันทึก';
+ const button=document.getElementById('ledger-save-all');if(button)button.disabled=saving||!ledgerDrafts.size;
+}
+function ledgerPage(){
+ const branch=data.branches.find(b=>b.id===selected)||data.branches[0];selected=branch.id;
+ const ready=ledgerData?.month===ledgerMonth,records=ready?ledgerData.records:[],rows=records.filter(r=>r.id===selected);
+ const cols=currentLedgerColumns().columns,count=new Date(Number(ledgerMonth.slice(0,4)),Number(ledgerMonth.slice(5)),0).getDate();
+ const days=new Set([...rows.map(r=>r.date),...ledgerDrafts.keys()]);
+ const total=ledgerTotals([...days].map(day=>({values:gridModel(day,rows.find(r=>r.date===day))})));
+ const computed=(v,day)=>{const fee=((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0))),gross=ledgerGross(v);return [['gross',gross],['expenses',v.expenses||0],['net',gross-fee-(v.expenses||0)],['cash',(v.depositCash??((v.cashSales||0)-(v.expenses||0)))]].map(([key,val])=>'<td><output data-row-total="'+key+'">'+(day?money(val):'—')+'</output></td>').join('')};
+ const columnControls='<details class="column-picker"><summary>＋ เลือกคอลัมน์รายรับ (เพิ่ม / ซ่อน)</summary><p class="hint">ตั้งค่าเฉพาะสาขาและเดือนที่เลือก · 60/40 ถึงพฤศจิกายน 2569 · ออนไลน์เฉพาะบ้านโจ้ เพลา ภูดอย · ซ่อนแล้วไม่ลบยอดเก่าและยังรวมยอดเดิม</p><div class="column-options">'+defaultColumns(ledgerMonth,branch.name).map(k=>'<label><input type="checkbox" data-column-choice value="'+k+'" '+(cols.includes(k)?'checked':'')+' '+(!canHistory()?'disabled':'')+'>'+channelLabels[k]+'</label>').join('')+'</div>'+(canHistory()?'<button type="button" class="secondary" id="ledger-save-columns">บันทึกคอลัมน์เดือนนี้</button>':'')+'</details>';
+ const hiddenValue=rows.some(r=>channelKeys.some(k=>!cols.includes(k)&&r.values[k]));
+ return '<section class="cash-report">'+reportNavigation()+'<h2>ตารางยอดประจำวัน · '+esc(branch.name)+'</h2><div class="toolbar"><label>สาขา<select id="ledger-branch">'+data.branches.map(b=>'<option value="'+esc(b.id)+'" '+(b.id===selected?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label><label>เดือน<input id="ledger-month" type="month" value="'+ledgerMonth+'"></label><button type="button" class="secondary" id="ledger-reload">โหลดตารางล่าสุด</button><button type="button" id="ledger-export-excel">ส่งออก Excel รายได้ / ค่าใช้จ่าย</button><button type="button" id="ledger-export-all-excel">ส่งออก Excel ทุกสาขา</button></div>'+columnControls+'<p class="hint">กรอกจำนวนเงินในช่องของแต่ละวันได้เลย ค่าใช้จ่ายกดเพิ่มรายการ แล้วกดบันทึกทั้งหมดครั้งเดียว · วันที่ใช้ส่วนกลางลงยอด กด “ลงยอด / แก้ไขยอด” เพื่อเปิดแบบฟอร์มและบันทึกได้ทันที</p>'+(hiddenValue?'<p class="hint">มีจำนวนเงินในคอลัมน์ที่ซ่อน ยอดรวมยังรวมเงินนั้นไว้ หากต้องการแก้ให้เพิ่มคอลัมน์กลับก่อน</p>':'')+'<div class="ledger-pills"><span class="ledger-gross-highlight">ยอดรับรวมก่อนหัก <b><output data-grid-total="gross">'+money(ledgerGross(total))+'</output> บาท</b></span><span>เงินสด <b data-grid-total="cashSales">'+money(total.cashSales)+'</b></span><span>เงินโอน <b data-grid-total="transferSales">'+money(total.transferSales)+'</b></span><span>60/40 <b data-grid-total="splitSales">'+money(total.splitSales)+'</b></span><span>ออนไลน์ <b data-grid-total="online">'+money(total.grabSales+total.lineManSales)+'</b></span><span>ค่าใช้จ่าย <b data-grid-total="expenses">'+money(total.expenses)+'</b></span><span>ยอดรวมสุทธิ <b data-grid-total="net">'+money(ledgerGross(total)-total.fee-total.expenses)+'</b></span><span>เงินสดคงเหลือ <b data-grid-total="cash">'+money(total.cashSales-total.expenses)+'</b></span></div><p class="hint">รวมทุกสถานะที่แสดง · ยอดรวมสุทธิ = รายรับ − ค่าธรรมเนียม (ยอดสาขาใหม่) − รายจ่าย · ย้อนหลังใช้ LINE MAN สุทธิ ไม่หัก GP · เงินสดคงเหลือไม่รวมเงินทอน · ย้อนหลังไม่ส่ง LINE</p><div class="cash-ledger-wrap"><table class="cash-ledger"><thead><tr><th class="ledger-date-head">วันที่</th>'+cols.map(k=>'<th class="ledger-sales-head">'+channelLabels[k]+'</th>').join('')+['ยอดรับรวมก่อนหัก','รายจ่าย','ยอดรวมสุทธิ','เงินสดคงเหลือ','ค่าใช้จ่าย / หมายเหตุ','ที่มา / สถานะ','รายละเอียด'].map((t,i)=>'<th class="'+(i<5?'ledger-total-head':'ledger-tools-head')+'">'+t+'</th>').join('')+'</tr></thead><tbody>'+Array.from({length:count},(_,i)=>{
+ const day=ledgerMonth+'-'+String(i+1).padStart(2,'0'),r=rows.find(r=>r.date===day),d=ledgerDrafts.get(day),v=gridModel(day,r);
+ const centralEntry=ledgerData?.centralEntryDates?.[selected]?.includes(day);
+ const editable=ready&&!centralEntry&&day<today&&canHistory()&&(!r||r.source==='central-history');
+ const amounts=cols.map(k=>'<td>'+(editable?'<input type="number" step="0.01" min="0" max="99999999.99" inputmode="decimal" data-ledger-key="'+k+'" aria-label="'+esc(channelLabels[k]+' '+day)+'" placeholder="—" value="'+(d?esc(d.values[k]):r?((v[k]||0)/100).toFixed(2):'')+'">':r?money(v[k]||0):'<span class="missing">—</span>')+(k==='lineManSales'?'<small class="cell-fee">'+(v.lineManBasis==='net'?'ยอดสุทธิ · ไม่หักซ้ำ · ':'')+'ค่าธรรมเนียม <output data-row-total="fee">'+money(((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0))))+'</output></small>':'')+'</td>').join('');
+ const expenseCount=(v.expenseLines||[]).filter(l=>l.ref||l.amount).length;
+ const expenseDetails=editable?'<button type="button" class="expense-open" data-open-expenses="'+day+'">'+(expenseCount?'แก้ไขค่าใช้จ่าย':'＋ เพิ่มค่าใช้จ่าย')+'</button>'+(expenseCount?'<small class="expense-brief">'+expenseCount+' รายการ · '+v.expenseLines.filter(l=>l.ref||l.amount).map(l=>esc(l.ref||'ไม่ระบุรายการ')+' '+money(l.amount||0)+' บาท').join('<br>')+'</small>':''):(v.expenseLines||[]).map(l=>esc(l.ref)+' '+money(l.amount)).join('<br>')||'—';
+ const action=centralEntry?'<button type="button" class="secondary" data-ledger-view="'+day+'">'+(r?'แก้ไขยอด':'ลงยอด')+'</button>':r?(r.source==='central-history'&&editable?'<button type="button" class="secondary" data-history-edit="'+day+'">ประวัติ / แบบฟอร์ม</button>':'<button type="button" class="secondary" data-ledger-view="'+day+'">ดู / ตรวจยอด</button>'):'—';
+ return '<tr data-grid-day="'+day+'" class="'+(d?'is-dirty':'')+'"><td>'+String(i+1)+'/'+Number(ledgerMonth.slice(5))+'</td>'+amounts+computed(v,r||d)+'<td class="expense-detail">'+expenseDetails+'</td><td><span class="ledger-origin">'+(d?'ยังไม่บันทึก':r?(r.source==='central-summary'?'ส่วนกลางบันทึกแล้ว':r.source==='central-history'?'ส่วนกลาง · ย้อนหลัง':esc(statusLabel[r.status])):day>=today?'กรอกจากหน้าสาขา':'ยังไม่มีข้อมูล')+'</span></td><td class="ledger-actions">'+action+'</td></tr>';
+ }).join('')+'</tbody><tfoot><tr><td>รวมเดือน</td>'+cols.map(k=>'<td data-grid-total="'+k+'">'+money(total[k])+'</td>').join('')+[['gross',ledgerGross(total)],['expenses',total.expenses],['net',ledgerGross(total)-total.fee-total.expenses],['cash',total.cashSales-total.expenses]].map(([k,n])=>'<td data-grid-total="'+k+'">'+money(n)+'</td>').join('')+'<td colspan="3"></td></tr></tfoot></table></div>'+(canHistory()?'<div class="grid-save-bar"><label>หมายเหตุ (ไม่บังคับ)<input id="ledger-batch-note" maxlength="500" value="'+esc(ledgerBatchNote)+'" placeholder="เว้นว่างได้"></label><b id="ledger-draft-count">'+ledgerDrafts.size+' วันที่ยังไม่บันทึก</b><button type="button" id="ledger-save-all" '+(!ledgerDrafts.size?'disabled':'')+'>บันทึกทั้งหมด</button></div>':'')+'</section>'+(historyEdit?historyEditor(branch,historyRecord):'')+expenseDialogMarkup();
+}
+let ledgerExporting=false;
+view.addEventListener('click',async e=>{
+ const button=e.target.closest('#ledger-export-excel, #ledger-export-all-excel');
+ if(!button||saving||ledgerExporting||!['admin','manager'].includes(data?.user.role))return;
+ if(ledgerDrafts.size||view.querySelector('#history-form')||view.querySelector('[data-user-dirty="true"]')){
+  setMessage('มีข้อมูลที่ยังไม่บันทึก กรุณาบันทึกก่อนส่งออก Excel เพื่อให้ยอดตรงกับระบบ',true);
+  return;
+ }
+ const allBranches=button.id==='ledger-export-all-excel';
+ const branch=selected,month=ledgerMonth,name=data.branches.find(b=>b.id===branch)?.name||branch;
+ ledgerExporting=true;
+ button.disabled=true;
+ try{
+  const saved=await request(url()+'&report=ledger&month='+encodeURIComponent(month));
+  const records=allBranches?saved.records:saved.records.filter(r=>r.id===branch);
+  if(!records.length)throw Error(allBranches?'ไม่มีข้อมูลที่บันทึกแล้วในเดือนนี้':'ไม่มีข้อมูลที่บันทึกแล้วในสาขาและเดือนนี้');
+  const sheets=cashExcelSheets(records,{month,branch:allBranches?'ทุกสาขา':name,allBranches,exportedAt:new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})});
+  const blob=new Blob([excelWorkbook(sheets)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const urlObject=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=urlObject;
+  link.download='GrandHouse-'+month+'-'+(allBranches?'all-branches':branch)+'.xlsx';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(urlObject),30000);
+  setMessage(allBranches?'ส่งออก Excel ทุกสาขาแล้ว · '+month:'ส่งออก Excel แล้ว · รายได้ ค่าใช้จ่าย และสรุป');
+ }catch(error){setMessage(error.message,true)}
+ finally{ledgerExporting=false;button.disabled=false}
+});
+view.addEventListener('input',e=>{
+ if(saving)return;
+ if(e.target.id==='ledger-batch-note'){ledgerBatchNote=e.target.value;return}
+ const row=e.target.closest('[data-grid-day]');if(row&&e.target.closest('input'))markLedgerRow(row);
+});
+view.addEventListener('click',async e=>{
+ if(saving)return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ledger-save-columns'){
+  if(!guardLedgerDrafts())return;
+  const columns=[...view.querySelectorAll('[data-column-choice]:checked')].map(el=>el.value);
+  if(!columns.length){setMessage('เลือกคอลัมน์รายรับอย่างน้อย 1 คอลัมน์',true);return}
+  saving=true;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);
+  try{await request(url(selected),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'columns',month:ledgerMonth,columns,version:currentLedgerColumns().version})});await loadLedger();setMessage('บันทึกคอลัมน์ของสาขาและเดือนนี้แล้ว ยอดเก่ายังอยู่ครบ')}catch(error){setMessage(error.message,true)}finally{saving=false;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=false);updateGridTotals()}
+ }
+ if(b.id==='ledger-save-all'){
+  if(!ledgerDrafts.size)return;
+  if([...view.querySelectorAll('.cash-ledger input')].some(el=>!el.reportValidity()))return;
+  const entries=[...ledgerDrafts.values()];
+  for(const d of entries){for(const line of d.values.expenseLines){if(Number(line.amount)>0&&!line.ref.trim()){setMessage('ระบุชื่อค่าใช้จ่ายของวันที่ '+d.day,true);return}}}
+  if(!confirm('บันทึกยอดย้อนหลัง '+entries.length+' วันของ '+data.branches.find(r=>r.id===selected).name+'? ไม่ส่ง LINE'))return;
+  saving=true;date.disabled=true;document.getElementById('reload').disabled=true;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);let saved=0,errorText='';
+  try{for(const d of entries){setMessage('กำลังบันทึก '+(saved+1)+' / '+entries.length+' · '+d.day);try{await request('/api/central/cash-control?'+new URLSearchParams({date:d.day,branch:selected}),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'historical',version:d.version,values:d.values,note:d.note||ledgerBatchNote})});ledgerDrafts.delete(d.day);saved++}catch(error){errorText=d.day+' · '+error.message;break}}if(!ledgerDrafts.size)ledgerBatchNote='';await loadLedger();setMessage(errorText?'บันทึกแล้ว '+saved+' วัน · คงข้อมูลที่ยังไม่สำเร็จไว้: '+errorText:'บันทึกครบ '+saved+' วันแล้ว · ไม่ส่ง LINE',!!errorText)}finally{saving=false;date.disabled=false;document.getElementById('reload').disabled=false;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=false);updateGridTotals()}
+ }
+});
+
+let expenseDialogDay=null;
+function expenseDialogMarkup(){return '<dialog id="ledger-expense-dialog" aria-labelledby="expense-dialog-title"><form id="ledger-expense-form"><div class="expense-dialog-head"><div><small>รายการจ่ายของสาขา</small><h2 id="expense-dialog-title">ค่าใช้จ่ายรายวัน</h2></div><button type="button" class="secondary" data-expense-dialog-cancel aria-label="ปิดหน้าต่างค่าใช้จ่าย">✕</button></div><p class="hint">เลือกชื่อที่ใช้บ่อย แล้วกรอกราคาที่จ่ายจริง หากไม่มีชื่อให้เลือก “＋ เพิ่มชื่อใหม่” ชื่อจะจำไว้หลังบันทึกยอด</p><div class="expense-list"></div>'+(canHistory()?'<button type="button" class="secondary" data-expense-catalog>จัดการชื่อค่าใช้จ่าย</button>':'')+'<button type="button" class="secondary" data-expense-add>＋ เพิ่มรายการค่าใช้จ่าย</button><label class="expense-day-note">หมายเหตุ / เหตุผลแก้ไขวันนี้<input id="expense-dialog-note" maxlength="500" placeholder="เว้นว่างได้"></label><p id="expense-dialog-error" class="error" role="alert"></p><div class="expense-dialog-foot"><b>รวมค่าใช้จ่าย <output id="expense-dialog-total">0.00</output> บาท</b><div><button type="button" class="secondary" data-expense-dialog-cancel>ยกเลิก</button><button type="submit">ใช้รายการนี้</button></div><small>เลือกแล้วกด “บันทึกทั้งหมด” ในตารางเพื่อบันทึกยอด</small></div></form></dialog>'}
+function updateExpenseDialogTotal(){const dialog=document.getElementById('ledger-expense-dialog');if(!dialog)return;const total=collectExpenseLines(dialog).reduce((sum,l)=>sum+Math.round(Number(l.amount||0)*100),0);dialog.querySelector('#expense-dialog-total').textContent=money(total)}
+view.addEventListener('change',e=>{
+ if(!e.target.matches('[data-expense-pick]'))return;
+ const row=e.target.closest('.expense-entry'),input=row.querySelector('[data-expense-ref]'),fresh=e.target.value==='__new__';
+ input.hidden=!fresh;input.value=fresh?'':e.target.value;if(fresh)input.focus();
+});
+view.addEventListener('click',e=>{
+ const open=e.target.closest('[data-open-expenses]'),cancel=e.target.closest('[data-expense-dialog-cancel]');
+ if(cancel){document.getElementById('ledger-expense-dialog')?.close();expenseDialogDay=null;return}
+ if(!open||saving)return;
+ const day=open.dataset.openExpenses,record=ledgerData.records.find(r=>r.id===selected&&r.date===day),v=gridModel(day,record),draft=ledgerDrafts.get(day);
+ expenseDialogDay=day;
+ const dialog=document.getElementById('ledger-expense-dialog');dialog.querySelector('#expense-dialog-error').textContent='';dialog.querySelector('#expense-dialog-title').textContent='ค่าใช้จ่าย · '+day;
+ dialog.querySelector('.expense-list').innerHTML=(v.expenseLines?.length?v.expenseLines:[{}]).map(expenseRow).join('');dialog.querySelector('#expense-dialog-note').value=draft?.note||'';updateExpenseDialogTotal();dialog.showModal();
+});
+view.addEventListener('input',e=>{if(e.target.closest('#ledger-expense-form'))updateExpenseDialogTotal()});
+view.addEventListener('submit',e=>{
+ if(e.target.id!=='ledger-expense-form')return;e.preventDefault();if(saving||!expenseDialogDay)return;
+ const lines=collectExpenseLines(e.target);
+ if(lines.some(l=>Number(l.amount)>0&&!l.ref.trim())){e.target.querySelector('#expense-dialog-error').textContent='กรุณาเลือกหรือระบุชื่อรายการค่าใช้จ่าย';return}
+ const day=expenseDialogDay,draft=newLedgerDraft(day);draft.values.expenseLines=lines;draft.note=e.target.querySelector('#expense-dialog-note').value;
+ expenseNames=[...new Set([...expenseNames,...lines.map(l=>l.ref.trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'th'));
+ document.getElementById('ledger-expense-dialog').close();expenseDialogDay=null;setMessage('เลือกค่าใช้จ่ายแล้ว กดบันทึกทั้งหมดเพื่อเก็บยอด');
+ render();updateGridTotals();
+});
+
+function labelReportCells(selector){
+ const table=view.querySelector(selector);if(!table)return;
+ const labels=[...table.querySelectorAll('thead th')].map(el=>el.textContent);
+ table.querySelectorAll('tbody tr,tfoot tr').forEach(row=>[...row.children].forEach((cell,i)=>cell.dataset.label=labels[i]||''));
+}
+function historyEditor(branch,record){
+ const v=record?.values||{},rows=v.expenseLines||[];
+ return '<section class="history-editor" id="history-editor"><h2>'+(record?'แก้ไข':'บันทึก')+'ยอดย้อนหลัง · '+esc(branch.name)+'</h2><p>วันที่ '+esc(historyEdit)+' <span class="ledger-origin">บันทึกโดยส่วนกลาง</span></p><p class="hint">บันทึกตามเอกสารเดิม ไม่ต้องให้พนักงานยืนยันซ้ำ และไม่ส่งแจ้งเตือน LINE</p><form id="history-form" data-version="'+(record?.version||0)+'"><div class="grid">'+channelKeys.map(k=>currentLedgerColumns().columns.includes(k)||v[k]?shortAmount(k,channelLabels[k],v[k]??0):'<input type="hidden" name="'+k+'" value="0">').join('')+'</div><p class="hint">60/40 และยอดออนไลน์ต้องไม่รวมซ้ำในเงินสดหรือเงินโอน · หากยอด LINE MAN เดิมเป็นยอดสุทธิ ระบบจะคงวิธีคิดเดิม ไม่หักค่าธรรมเนียมซ้ำ</p><h3>รายการค่าใช้จ่าย</h3><div class="expense-list">'+(rows.length?rows:[{}]).map(expenseRow).join('')+'</div><button type="button" class="secondary" data-expense-add>＋ เพิ่มรายการค่าใช้จ่าย</button><div id="history-totals" class="cash-summary" aria-live="polite"></div><label>เงินทอนเก็บไว้ (ไม่บังคับ)<input name="currentFloat" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" value="'+(v.currentFloat===undefined?'':(v.currentFloat/100).toFixed(2))+'" placeholder="เว้นว่างเมื่อไม่มีข้อมูลเดิม"></label><label>'+'หมายเหตุ (ไม่บังคับ)'+'<textarea name="note" maxlength="500" '+''+' placeholder="เช่น บันทึกจากสมุดปิดยอดเดิม"></textarea></label><div class="toolbar" style="margin-top:16px"><button type="submit">บันทึกยอดย้อนหลัง</button><button type="button" class="secondary" id="history-cancel">ยกเลิก</button></div></form></section>'+history(record?.events||[]);
+}
+function updateHistoryPreview(){
+ const form=document.getElementById('history-form');if(!form)return;
+ const v=Object.fromEntries(['cashSales','transferSales','splitSales','grabSales','lineManSales'].map(k=>[k,Math.round(Number(form.elements[k].value||0)*100)]));
+ const expenses=collectExpenseLines(form).reduce((a,l)=>a+Math.round(Number(l.amount||0)*100),0),fee=0;
+ form.querySelector('#history-totals').textContent='รวมรายรับ '+money(ledgerGross(v))+' · หัก LINE MAN '+money(fee)+' · ค่าใช้จ่าย '+money(expenses)+' · รวมหลังหัก '+money(ledgerGross(v)-fee-expenses)+' · เงินสดคงเหลือ '+money(v.cashSales-expenses)+' บาท';
+}
+view.addEventListener('change',async e=>{
+ if(saving)return;
+ if(e.target.id==='ledger-month'){if(!guardLedgerDrafts()){e.target.value=ledgerMonth;return}if(historyEdit&&!confirm('เปลี่ยนเดือนและยกเลิกข้อมูลที่ยังไม่บันทึก?')){e.target.value=ledgerMonth;return}if(!e.target.value)return;ledgerMonth=e.target.value;historyEdit=null;await loadLedger()}
+ if(e.target.id==='ledger-branch'){if(!guardLedgerDrafts()){e.target.value=selected;return}if(historyEdit&&!confirm('เปลี่ยนสาขาและยกเลิกข้อมูลที่ยังไม่บันทึก?')){e.target.value=selected;return}selected=e.target.value;historyEdit=null;render()}
+});
+view.addEventListener('click',async e=>{
+ if(saving)return;const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ledger-reload'){if(!guardLedgerDrafts())return;if(historyEdit&&!confirm('โหลดใหม่และยกเลิกข้อมูลที่ยังไม่บันทึก?'))return;historyEdit=null;await loadLedger()}
+ if(b.dataset.historyEdit){
+  if(!guardLedgerDrafts())return;
+  if(historyEdit&&!confirm('ยกเลิกข้อมูลที่ยังไม่บันทึก แล้วเปลี่ยนวัน?'))return;
+  const day=b.dataset.historyEdit,id=selected;b.disabled=true;setMessage('กำลังโหลดข้อมูลวันที่เลือก…');
+  try{const result=await request('/api/central/cash-control?'+new URLSearchParams({date:day,branch:id}));if(selected!==id||reportMode!=='ledger')return;const entry=result.branches.find(r=>r.id===id),last=entry?.events.at(-1);if(last&&last.source!=='central-history')throw Error('วันที่นี้มีข้อมูลจากสาขาแล้ว กรุณาโหลดตารางล่าสุด');historyRecord=last?{...entry,...last,version:entry.version,events:entry.events}:null;historyEdit=day;setMessage('');render();updateHistoryPreview();document.getElementById('history-editor')?.scrollIntoView({behavior:'smooth',block:'start'})}catch(error){setMessage(error.message,true);b.disabled=false}
+ }
+ if(b.id==='history-cancel'){if(!confirm('ยกเลิกข้อมูลที่ยังไม่บันทึก?'))return;historyEdit=null;render()}
+ if(b.dataset.ledgerView){if(!guardLedgerDrafts())return;date.value=b.dataset.ledgerView;reportMode='day';historyEdit=null;await load()}
+});
+view.addEventListener('input',e=>{if(e.target.closest('#history-form'))updateHistoryPreview()});
+view.addEventListener('submit',async e=>{
+ if(e.target.id!=='history-form')return;e.preventDefault();if(saving||!canHistory())return;
+ const form=e.target,day=historyEdit,branch=selected;
+ if(!confirm('บันทึกยอดย้อนหลังของ '+data.branches.find(b=>b.id===branch).name+' วันที่ '+day+'? จะไม่ส่ง LINE'))return;
+ const values=Object.fromEntries(new FormData(form));for(const key of Object.keys(values))if(/^expense/.test(key))delete values[key];values.expenseLines=collectExpenseLines(form);
+ saving=true;date.disabled=true;document.getElementById('reload').disabled=true;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=true);setMessage('กำลังบันทึกย้อนหลัง…');
+ try{
+  await request('/api/central/cash-control?'+new URLSearchParams({date:day,branch}),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'historical',version:Number(form.dataset.version),values,note:values.note})});
+  historyEdit=null;await loadLedger();setMessage('บันทึกยอดย้อนหลังแล้ว · ไม่ส่งแจ้งเตือน LINE');
+ }catch(error){setMessage(error.message,true)}
+ finally{saving=false;date.disabled=false;document.getElementById('reload').disabled=false;view.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=false)}
+});
+
+function updateCashPreview(form){
+ const value=key=>form.elements[key].value===''?null:Math.round(Number(form.elements[key].value)*100);
+ const lineMan=value('lineManSales')||0,fee=form.elements.lineManBasis?.value==='net'?0:Math.round(lineMan*(data.branches.find(b=>b.id===selected)?.financialSetting?.lineManRate??32.2)/100);
+ const online=(value('grabSales')||0)+lineMan;
+ form.querySelector('#cash-lm-fee').textContent=money(fee)+' บาท';
+ form.querySelector('#cash-lm-net').textContent=money(lineMan-fee)+' บาท';
+ form.querySelector('#cash-online-total').textContent='หลังหัก · '+money(online-fee)+' บาท';
+ const total=value('cashSales')===null||value('transferSales')===null?null:value('cashSales')+value('transferSales')+(value('splitSales')||0)+online;
+ const expenses=collectExpenseLines(form).reduce((sum,line)=>sum+Math.round(Number(line.amount||0)*100),0);
+ form.querySelector('#cash-expense-total').textContent='· '+money(expenses)+' บาท';
+ form.querySelector('#cash-sales-total').textContent=total===null?'—':money(total)+' บาท';
+ form.querySelector('#cash-sales-net').textContent=total===null?'—':money(total-fee)+' บาท';
+ const cashSales=value('cashSales');
+ form.querySelector('#cash-remittance-overview').textContent=cashSales===null?'—':money(cashSales-expenses)+' บาท';
+ form.querySelector('#cash-sales-net').closest('.money-chip').hidden=!showLineManNet();
+ const preview={closeMode:'summary',cashSales:cashSales||0,transferSales:value('transferSales')||0,splitSales:value('splitSales')||0,grabSales:value('grabSales')||0,lineManSales:lineMan,lineManFee:fee,expenses,currentFloat:value('currentFloat')||0,expenseLines:collectExpenseLines(form).filter(l=>l.ref||Number(l.amount)).map(l=>({...l,amount:Math.round(Number(l.amount||0)*100)}))};
+ form.querySelector('#cash-confirm-summary').innerHTML=summary(preview);
+}
+function showCashStep(form,check){
+ form.querySelector('#cash-sales-step').hidden=check;
+ form.querySelector('#cash-count-step').hidden=!check;
+ if(check)updateCashPreview(form);
+ form.querySelector(check?'button[value]':'[name="cashSales"]').focus();
+}
+function history(events){
+ return events.length?'<section><h2>ประวัติการบันทึก</h2>'+events.map((e,i)=>'<details><summary>ครั้งที่ '+(i+1)+' · '+actionLabel[e.action]+' · '+new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+'</summary><p>'+esc(e.actor)+(e.note?' · '+esc(e.note):'')+'</p>'+summary(e.values)+(e.values.historical||e.values.closeMode==='summary'?'':'<p>เงินสดที่นับได้ '+money(e.values.counted)+' บาท · '+(e.values.transferCheckMode==='recorded-channels'?'ยอดเงินโอนที่บันทึก':'เงินโอนตามธนาคาร')+' '+money(e.values.transferCheckMode==='recorded-channels'?e.values.transferSales:e.values.bank)+' บาท</p>')+(e.recount?'<p>ยอดตรวจซ้ำ เงินสด '+money(e.recount.counted)+' บาท · เงินโอน '+money(e.recount.bank)+' บาท'+(e.recount.currentFloat===undefined?'':' · เงินทอน '+money(e.recount.currentFloat)+' บาท')+'</p>':'')+'</details>').reverse().join('')+'</section>':'';
+}
+let reportMode='day',reportMonth=today.slice(0,7),monthlyReport=null,showAllReportChannels=false,reportRequestId=0;
+function salesTotals(records){
+ return records.reduce((a,r)=>{const v=r.values||{};a.cash+=v.cashSales||0;a.transfer+=v.transferSales||0;a.split+=v.splitSales||0;a.grab+=v.grabSales||0;a.lineMan+=v.lineManSales||0;a.fee+=((v.grabFee||0)+(v.lineManFee??lineManDeduction(v.lineManSales||0)));a.expenses+=v.expenses||0;a.days++;return a},{cash:0,transfer:0,split:0,grab:0,lineMan:0,fee:0,expenses:0,days:0});
+}
+const reportGross=r=>r.cash+r.transfer+r.split+r.grab+r.lineMan;
+function groupedExpenses(records){
+ const items=new Map();
+ const add=(key,name,amount)=>{
+  const item=items.get(key)||{name,amount:0};
+  item.amount+=amount;
+  items.set(key,item);
+ };
+ const unitemized=Symbol();
+ for(const {values:v={}} of records){
+  let listed=0;
+  for(const line of v.expenseLines||[]){
+   const amount=Number(line.amount)||0;
+   if(!amount)continue;
+   listed+=amount;
+   const name=String(line.ref||'').normalize('NFC').replace(/\s+/g,' ').trim()||'ไม่ระบุรายการ';
+   add(name.toLocaleLowerCase('th-TH'),name,amount);
+  }
+  const rest=(v.expenses||0)-listed;
+  if(rest)add(unitemized,'ค่าใช้จ่ายเดิมที่ไม่ได้แยกรายการ',rest);
+ }
+ return [...items.values()].filter(item=>item.amount).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'th'));
+}
+function reportNavigation(){return (canHistory()?'<button type="button" class="secondary" data-expense-catalog>จัดการชื่อค่าใช้จ่าย</button>':'')+ '<nav class="toolbar cash-report-nav" aria-label="เลือกหน้ารายงาน">'+[['ledger','ตารางรายวัน / บันทึกย้อนหลัง'],['day','รายวัน · รวมทุกสาขา'],['month','รายเดือน · สรุปทุกสาขา']].map(([key,label])=>'<button type="button" data-report-mode="'+key+'" aria-pressed="'+(reportMode===key)+'" class="'+(reportMode===key?'':'secondary')+'">'+label+'</button>').join('')+'</nav>'}
+function salesReport(){
+ const monthly=reportMode==='month';
+ const records=monthly?(monthlyReport?.records||[]):data.branches.flatMap(b=>{const e=b.events.at(-1);return e?.status==='approved'?[{id:b.id,name:b.name,values:e.values}]:[]});
+ const total=salesTotals(records),gross=reportGross(total),cell=n=>money(n)+' บาท';
+ const channels=[['cash','เงินสด'],['transfer','เงินโอน'],['split','60/40'],['grab','Grab'],['lineMan','LINE MAN (ตามข้อมูลต้นทาง)']].filter(([k])=>showAllReportChannels||['cash','transfer'].includes(k)||total[k]);
+ const groups=monthly?data.branches.map(b=>({name:b.name,...salesTotals(records.filter(r=>r.id===b.id))})):[];
+ const expenseItems=groupedExpenses(records);
+ return '<section class="cash-report"><h2>'+(monthly?'สรุปยอดทุกสาขาประจำเดือน':'สรุปยอดรายวันรวมทุกสาขา')+'</h2>'+reportNavigation()+(monthly&&canHistory()?'<p><button type="button" id="send-monthly-line">ส่งภาพสรุปเข้า LINE ปิดยอด</button><small>ส่งเมื่อกดปุ่ม · ยอดเดิมส่งซ้ำจะไม่ส่งเพิ่ม · เดือนปัจจุบันเป็นยอดสะสมถึงตอนที่ส่ง</small></p>':'')+
+ (monthly?'<label>เดือน<input id="report-month" type="month" max="'+today.slice(0,7)+'" value="'+reportMonth+'"></label><p>ช่วงวันที่ 1 ถึง '+new Date(Number(reportMonth.slice(0,4)),Number(reportMonth.slice(5)),0).getDate()+' ของเดือน '+esc(reportMonth)+'</p>':'<p>วันที่ '+esc(date.value)+'</p>')+
+ '<p class="hint">รวมยอดล่าสุดที่ยืนยันปิดยอดแล้ว และข้อมูลย้อนหลังที่ส่วนกลางบันทึก · ยอดจากสาขาที่ยังไม่ยืนยันจะยังไม่รวม</p>'+
+ '<div class="grid">'+[['ยอดขายรวม',gross],['เงินสด',total.cash],['เงินโอน',total.transfer],...(showAllReportChannels||total.grab+total.lineMan?[['ออนไลน์',total.grab+total.lineMan]]:[]),...(showAllReportChannels||total.split?[['60/40',total.split]]:[]),['ค่าใช้จ่ายรวม',total.expenses],['รวมสุทธิหลังหัก',gross-total.fee-total.expenses],['เงินสดคงเหลือ',total.cash-total.expenses]].map(([label,n])=>'<article><b>'+label+'</b><h2>'+cell(n)+'</h2></article>').join('')+'</div>'+
+ (monthly&&records.length?'<details id="report-branch-detail" class="central-existing-folder folder-rose"><summary>ดูยอดแยกตามสาขา</summary><label class="report-channel-toggle"><input id="report-show-all" type="checkbox" '+(showAllReportChannels?'checked':'')+'>แสดงช่องทางที่ไม่มียอด</label>'+
+ '<div style="overflow-x:auto"><table class="sales-report-table" style="width:100%;text-align:right"><thead><tr><th>สาขา</th><th>วัน/รายงาน</th>'+channels.map(([k,label])=>'<th>'+label+'</th>').join('')+'<th>รวมรายรับ</th><th>ค่าใช้จ่าย</th><th>รวมสุทธิหลังหัก</th></tr></thead><tbody>'+groups.map(r=>{const sum=reportGross(r);return '<tr><td>'+esc(r.name)+'</td><td>'+r.days+'</td>'+channels.map(([k])=>'<td>'+(r[k]?cell(r[k])+'<small>'+(sum?(r[k]*100/sum).toFixed(1)+'%':'—')+'</small>':'—')+'</td>').join('')+'<td>'+cell(sum)+'</td><td>'+cell(r.expenses)+'</td><td><b>'+cell(sum-r.fee-r.expenses)+'</b></td></tr>'}).join('')+'</tbody></table></div></details>':'')+
+ (!records.length?'<p>ยังไม่มีรายงานที่ยืนยันปิดยอดในช่วงนี้</p>':'')+
+ '<p class="hint">รวมสุทธิ = รายรับ − ค่าธรรมเนียม LINE MAN − ค่าใช้จ่าย · เงินสดคงเหลือ = เงินสด − ค่าใช้จ่าย (ไม่รวมเงินทอน) · ค่าธรรมเนียม LINE MAN '+cell(total.fee)+'</p>'+
+ '<h3>ค่าใช้จ่ายรวมทุกสาขา</h3>'+ (expenseItems.length?'<table class="expense-report-table"><thead><tr><th scope="col">รายการ</th><th scope="col">จำนวนเงิน (บาท)</th></tr></thead><tbody>'+expenseItems.map(item=>'<tr><td>'+esc(item.name)+'</td><td>'+money(item.amount)+'</td></tr>').join('')+'</tbody></table>':'<p class="hint">ไม่มีค่าใช้จ่ายในช่วงนี้</p>')+'</section>';
+}
+async function loadMonthlyReport(){
+ const requestId=++reportRequestId;monthlyReport=null;render();
+ setMessage('กำลังโหลดรายเดือน…');
+ try{const result=await request(url()+'&report=month&month='+reportMonth);if(requestId!==reportRequestId||reportMode!=='month')return;monthlyReport=result;setMessage('');render()}catch(error){if(requestId===reportRequestId)setMessage(error.message,true)}
+}
+view.addEventListener('change',async e=>{if(e.target.id==='cash-work-branch'){const select=e.target;if(!confirm('ลงชื่อทำงานสาขาที่เลือก? กรุณาบันทึกข้อมูลที่กรอกให้เสร็จก่อนเปลี่ยนสาขา')){select.value=data.user.branch;return}select.disabled=true;try{await request('/api/auth/work-branch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({branch:select.value})});location.reload()}catch(error){select.disabled=false;select.value=data.user.branch;setMessage(error.message,true)}return}if(e.target.id==='report-show-all'){showAllReportChannels=e.target.checked;render();document.getElementById('report-branch-detail').open=true;return}if(e.target.id==='report-month'){reportMonth=e.target.value;if(reportMonth)await loadMonthlyReport()}});
+view.addEventListener('click',async e=>{const b=e.target.closest('[data-report-mode]');if(!b||saving)return;if(!guardLedgerDrafts())return;if(historyEdit&&!confirm('ยกเลิกข้อมูลที่ยังไม่บันทึก แล้วเปลี่ยนหน้า?'))return;historyEdit=null;const next=b.dataset.reportMode;if(!['day','month','ledger'].includes(next))return;reportRequestId++;reportMode=next;adjusting=false;if(reportMode==='month')await loadMonthlyReport();else if(reportMode==='ledger')await loadLedger();else await load()});
+function render(){
+ document.body.classList.toggle('cash-branch-mobile',data.user.role==='branch');
+ document.getElementById('finance-link').hidden=data.user.role==='branch';
+ document.body.classList.toggle('cash-ledger-wide',data.user.role!=='branch'&&reportMode==='ledger');
+ document.getElementById('cash-date-toolbar').style.display=data.user.role!=='branch'&&reportMode==='ledger'?'none':'';
+ const branch=data.branches.find(b=>b.id===selected)||data.branches[0];
+ if(!branch){view.innerHTML='<section>ไม่มีสาขาที่เปิดใช้งาน</section>';return}
+ selected=branch.id;
+ if(data.user.role==='branch')document.body.dataset.branchTheme=branch.id;
+ if(data.user.role!=='branch'&&reportMode==='ledger'){view.innerHTML=ledgerPage();labelReportCells('.cash-ledger');return}
+ const last=branch.events.at(-1),v=last?.values||{},role=data.user.role,direct=branch.centralEntry===true&&role!=='branch';
+ try{const draft=JSON.parse(window.localStorage.getItem(cashDraftKey())||'null');if(draft?.adjusting&&draft.version===branch.version&&(direct||last?.source!=='central-history')&&['submitted','approved'].includes(last?.status)&&['branch','admin','manager'].includes(role)&&!data.user.centralEditsLocked)adjusting=true}catch{}
+ const edit=!data.user.centralEditsLocked&&(adjusting||direct&&(!last||last.status==='draft')||role==='branch'&&(!last||last.status==='draft'));
+ const centralReview=!direct&&(['admin','manager'].includes(role)||data.user.centralBranchView)&&!data.user.centralEditsLocked&&last?.status==='submitted'&&(!(data.user.centralBranchView||last.performedByCentral)||last.maker!==data.user.id);
+ const review=!direct&&last?.source!=='central-history'&&!v.historical&&!data.user.centralEditsLocked&&last?.status==='submitted'&&(centralReview||last.maker!==data.user.id);
+ const overview=role==='branch'?(data.branches.length>1?'<section><h2>สาขาที่ทำงานวันนี้</h2><div class="grid">'+data.branches.map(b=>'<button type="button" class="secondary '+(b.id===selected?'selected':'')+'" data-branch="'+esc(b.id)+'">'+esc(b.name)+'</button>').join('')+'</div></section>':''):salesReport()+'<section><h2>สถานะปิดยอดรายสาขา</h2><div class="grid">'+data.branches.map(b=>'<button type="button" class="secondary cash-receipt-button folder-rose" aria-pressed="'+(b.id===selected)+'" data-branch="'+esc(b.id)+'"><span class="cash-receipt-icon" aria-hidden="true"><i></i></span><span class="folder-label"><b>'+esc(b.name)+'</b><small>'+esc(eventStatus(b.events.at(-1)))+'</small></span></button>').join('')+'</div></section>';
+ view.innerHTML=(data.user.centralBranchView?'<p class="hint">ข้อมูลจริงของสาขา · '+(data.user.centralEditsLocked?'ดูอย่างเดียวจากเว็บกลาง':'กำลังทำรายการแทนสาขาด้วยบัญชีเว็บกลาง')+' · <a href="/portal?'+esc(new URLSearchParams({viewBranch:viewedBranch}))+'">กลับหน้าสาขา</a></p>':'')+(role==='branch'&&data.user.allowedBranches?.length>1?'<section><label>ลงชื่อทำงานที่สาขา<select id="cash-work-branch">'+data.user.allowedBranches.map(b=>'<option value="'+esc(b.id)+'" '+(b.id===data.user.branch?'selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label><p class="hint">เลือกสาขาที่ทำงานจริง · สำหรับพนักงานเวียนสาขาที่เว็บกลางกำหนด</p></section>':'')+(data.user.centralEditsLocked?'<section>บัญชีนี้ดูข้อมูลได้อย่างเดียว</section>':'')+overview+'<section><h2>'+esc(branch.name)+' <span class="badge">'+esc(eventStatus(last))+'</span></h2>'+((review||edit)?'':summary(last?.values))+
+ (edit?closeForm(v,branch.name,direct):'')+
+ (!edit&&centralReview?'<form id="close-form"><h3>เว็บกลางยืนยันแทนสาขา</h3>'+summary(v)+'<p class="hint">ยืนยันตามยอดที่สาขาส่งมา ไม่ถือเป็นการนับเงินสดซ้ำ ระบบบันทึกชื่อผู้ยืนยันและเวลา</p><button type="submit" value="central-approve">เว็บกลางยืนยันแทนสาขา</button></form>':!edit&&review?'<form id="close-form"><h3>2. ยืนยันยอดที่ส่งมา</h3><p class="hint">ผู้ส่งยอด: '+esc(last.actor||'ไม่ระบุ')+' · ตรวจดูสรุปด้านล่างแล้วกดยืนยันได้เลย ไม่ต้องกรอกยอดซ้ำ · ยืนยันแล้วจึงส่งภาพเข้า LINE ครั้งเดียว</p>'+summary(v)+'<button value="approve">ยืนยันยอด</button></form>':'')+
+ (last?'<p><button type="button" class="secondary" id="cash-image-view">ดู / บันทึกรูปภาพยอดขาย</button></p><p class="hint">พนักงานทุกบัญชีในสาขานี้บันทึกรูปได้ · รูปแสดงยอดที่บันทึกแล้วล่าสุดและสถานะการยืนยัน</p>':'')+
+ (!edit&&!data.user.centralEditsLocked&&last&&last.status!=='draft'&&(direct||last.source!=='central-history')&&(['admin','manager'].includes(role)||role==='branch'&&['submitted','approved'].includes(last.status))?'<p style="margin-top:12px"><button type="button" class="secondary" id="adjust">'+(direct?'แก้ไขยอด':'แก้ไขยอดที่ส่งแล้ว')+'</button></p>':'')+
+ (!direct&&!review&&!edit&&last?.status==='submitted'?(demo?'<p class="hint">ส่งยอดทดลองแล้ว กด “เริ่มทดลองใหม่” เพื่อฝึกส่งอีกครั้ง</p>':'<p class="hint">รอผู้ตรวจจากบัญชีอื่นยืนยัน</p>'):'')+'</section>'+((review&&!adjusting)?'':history(branch.events));
+ if(role!=='branch'&&reportMode==='month')labelReportCells('.sales-report-table');
+ const form=document.getElementById('close-form');
+ if(edit&&form){updateCashPreview(form);restoreCashForm()}
+}
+view.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b||saving)return;
+ if(b.id==='cash-next'||b.id==='cash-back'){
+  const form=b.closest('form'),check=b.id==='cash-next';
+  if(check&&[...form.querySelectorAll('#cash-sales-step input')].some(input=>!input.reportValidity()))return;
+  showCashStep(form,check);
+  return;
+ }
+ if(b.dataset.branch){selected=b.dataset.branch;adjusting=false;setMessage('');render()}
+ if(b.id==='adjust'||b.id==='cancel-adjust'){if(b.id==='adjust'&&!data.branches.find(b=>b.id===selected)?.centralEntry&&!confirm('แก้ไขยอดที่ส่งแล้ว? ระบบเก็บประวัติเดิม และต้องให้คนอีกบัญชียืนยันยอดที่แก้ใหม่'))return;adjusting=b.id==='adjust';render()}
+});
+view.addEventListener('input',e=>{const form=e.target.closest('#close-form');if(form?.querySelector('#cash-sales-step'))updateCashPreview(form)});
+view.addEventListener('submit',async e=>{
+ if(e.target.id!=='close-form')return;
+ e.preventDefault();
+ if(saving||!e.submitter)return;
+ const action=e.submitter.value,branch=data.branches.find(b=>b.id===selected);
+ if(action==='central-approve'&&!confirm('เว็บกลางยืนยันแทนสาขา '+branch.name+' ตามยอดที่ส่งมา? ระบบจะบันทึกผู้ยืนยันแทนโดยไม่สร้างยอดนับเงินซ้ำ'))return;
+ if(['submit','approve','adjust'].includes(action)&&!confirm(action==='approve'?'ยืนยันปิดยอดสาขานี้?':'ยืนยันส่งยอดให้คนที่สองตรวจ? LINE จะส่งหลังยืนยันครบเท่านั้น'))return;
+ const values=Object.fromEntries(new FormData(e.target));
+ if(e.target.querySelector('#cash-sales-step')){
+  for(const key of Object.keys(values))if(/^expense/.test(key))delete values[key];values.expenseLines=collectExpenseLines(e.target);
+ }
+ saving=true;date.disabled=true;view.querySelectorAll('button').forEach(b=>b.disabled=true);setMessage('กำลังบันทึก…');
+ try{
+  let reportImage;try{if(['approve','central-approve','central-record'].includes(action)&&!demo){const previous={...(branch.events.at(-1)||{})};if(action==='central-record'){const imageValues=Object.fromEntries(['cashSales','transferSales','splitSales','grabSales','lineManSales','currentFloat'].map(k=>[k,Math.round(Number(values[k]||0)*100)]));imageValues.closeMode='summary';imageValues.expenseLines=values.expenseLines.map(l=>({...l,amount:Math.round(Number(l.amount||0)*100)}));imageValues.expenses=imageValues.expenseLines.reduce((n,l)=>n+l.amount,0);imageValues.lineManFee=values.lineManBasis==='net'?0:Math.round(imageValues.lineManSales*(branch.financialSetting?.lineManRate??32.2)/100);imageValues.grabFee=Math.round(imageValues.grabSales*(branch.financialSetting?.grabRate??0)/100);previous.values=imageValues}reportImage=await drawCashReportImage(cashImageModel(branch.name,date.value,{action,...(action==='central-record'?{source:'central-summary'}:{}),status:'approved',actor:data.user.email,submittedBy:previous.submittedBy||branch.events.findLast(e=>['submit','adjust'].includes(e.action))?.actor||previous.actor,approvedByCentral:action==='central-approve',values:previous.values}));}}catch{/* The server queues the text report if image rendering fails. */}
+  const result=await request(url(branch.id),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,version:branch.version,values,note:values.note,reportImage})});
+  try{window.localStorage.removeItem(cashDraftKey())}catch{}Object.assign(branch,result);adjusting=false;if(reportMode==='month')await loadMonthlyReport();else if(reportMode==='ledger')await loadLedger();else render();setMessage(result.lineWarning||result.expenseWarning||(result.duplicate?'พบรายการที่บันทึกไว้แล้ว':'บันทึกแล้ว · '+actionLabel[action]),!!(result.lineWarning||result.expenseWarning));
+ }catch(e){setMessage(e.message,true)}
+ finally{saving=false;date.disabled=false;view.querySelectorAll('button').forEach(b=>b.disabled=false)}
+});
+if(demo){
+ document.getElementById('demo-banner').hidden=false;
+ document.getElementById('demo-fill').onclick=()=>{
+  const form=document.getElementById('close-form');
+  if(!form||saving)return setMessage('กด “เริ่มทดลองใหม่” เพื่อกรอกยอดตัวอย่างอีกครั้ง');
+  const sample={float:'200',currentFloat:'200',cashSales:'500',transferSales:'300',splitSales:'100',grabSales:'120',lineManSales:'90',expenseAmount0:'60',expenseRef0:'ตัวอย่าง · ค่าถุง',envelope:'0',counted:'640',bank:'300',nextFloat:'200',nextSeal:'ตัวอย่าง-001'};
+  for(const [key,value] of Object.entries(sample))form.elements[key].value=value;
+  updateCashPreview(form);
+  setMessage('ใส่ยอดตัวอย่างแล้ว กด “ตรวจยอดก่อนส่ง” เพื่อไปต่อ');
+ };
+ document.getElementById('demo-reset').onclick=()=>{
+  if(loading||saving)return;
+  demoRecords.delete(date.value);
+  load();
+ };
+}
+date.addEventListener('change',load);
+document.getElementById('reload').addEventListener('click',load);
+let expenseCatalogVersion=0;
+function catalogRows(names){return names.map(name=>'<div class="catalog-row" data-catalog-name="'+esc(name)+'"><input aria-label="ชื่อค่าใช้จ่าย '+esc(name)+'" maxlength="160" value="'+esc(name)+'"><button type="button" data-catalog-action="rename">เปลี่ยนชื่อ</button><button type="button" class="secondary" data-catalog-action="delete">ลบจากตัวเลือก</button></div>').join('')||'<p>ยังไม่มีชื่อค่าใช้จ่าย</p>'}
+function refreshExpensePickers(){document.querySelectorAll('[data-expense-pick]').forEach(select=>{const ref=select.closest('.expense-entry').querySelector('[data-expense-ref]').value;select.innerHTML='<option value="">เลือกรายการที่ใช้บ่อย</option>'+[...new Set([...expenseNames,ref].filter(Boolean))].map(n=>'<option value="'+esc(n)+'" '+(n===ref?'selected':'')+'>'+esc(n)+(!expenseNames.includes(n)?' (ชื่อเดิมในรายการนี้)':'')+'</option>').join('')+'<option value="__new__">＋ เพิ่มชื่อใหม่</option>';select.value=ref||''})}
+view.addEventListener('click',async e=>{if(!e.target.closest('[data-expense-catalog]'))return;try{const result=await request('/api/central/cash-expense-names');expenseCatalogVersion=result.version;expenseNames=result.names;document.getElementById('catalog-rows').innerHTML=catalogRows(result.names);document.getElementById('catalog-message').textContent='';document.getElementById('expense-catalog-dialog').showModal()}catch(error){setMessage(error.message,true)}});
+document.getElementById('catalog-close').onclick=()=>document.getElementById('expense-catalog-dialog').close();
+document.getElementById('catalog-rows').addEventListener('click',async e=>{const button=e.target.closest('[data-catalog-action]');if(!button)return;const row=button.closest('[data-catalog-name]'),name=row.dataset.catalogName,action=button.dataset.catalogAction,newName=row.querySelector('input').value;if(action==='delete'&&!confirm('ลบ “'+name+'” ออกจากตัวเลือก? ยอดและชื่อในรายงานเก่ายังอยู่'))return;document.getElementById('catalog-rows').querySelectorAll('button').forEach(b=>b.disabled=true);try{const result=await request('/api/central/cash-expense-names',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,name,newName,version:expenseCatalogVersion})});expenseCatalogVersion=result.version;expenseNames=result.names;document.getElementById('catalog-rows').innerHTML=catalogRows(result.names);refreshExpensePickers();document.getElementById('catalog-message').textContent='บันทึกชื่อแล้ว รายการและยอดย้อนหลังไม่เปลี่ยน'}catch(error){document.getElementById('catalog-message').textContent=error.message}finally{document.getElementById('catalog-rows').querySelectorAll('button').forEach(b=>b.disabled=false)}});
+
+view.addEventListener('click',async e=>{if(!e.target.closest('#send-monthly-line')||saving)return;if(!confirm('ส่งสรุปทุกสาขาเดือน '+reportMonth+' เข้ากลุ่ม LINE รายงานปิดยอด?'))return;const b=e.target.closest('button');b.disabled=true;try{const target=url()+'&month='+reportMonth;const draft=await request(target+'&report=month-image',{method:'POST'});const images=await drawMonthlyCashImages(draft.model);const r=await request(target+'&report=month-send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({images,snapshot:draft.snapshot})});setMessage(r.status==='sent'?(r.duplicate?'สรุปยอดนี้ส่งแล้ว ไม่ส่งซ้ำ':'ส่งสรุปรายเดือนแล้ว'):r.error||'อยู่ในคิวส่ง LINE กรุณาตรวจสถานะแจ้งเตือน',r.status==='failed')}catch(error){setMessage(error.message,true)}finally{b.disabled=false}});
+
+view.addEventListener('click',async e=>{if(e.target.id!=='cash-image-view')return;const branch=data.branches.find(b=>b.id===selected),event=branch?.events.at(-1);if(!event)return;const button=e.target;button.disabled=true;try{const image=await drawCashReportImage(cashImageModel(branch.name,date.value,event));const box=document.createElement('dialog');box.setAttribute('aria-label','รูปภาพยอดขาย '+branch.name);box.style.cssText='width:min(580px,94vw);max-height:90dvh;overflow:auto;border:0;border-radius:20px;padding:16px';const img=document.createElement('img');img.src=image;img.alt='สรุปปิดยอด '+branch.name;img.style.width='100%';const a=document.createElement('a');a.href=image;a.download='GrandHouse-'+branch.id+'-'+date.value+'.jpg';a.textContent='ดาวน์โหลดรูปภาพ';a.className='btn';const hint=document.createElement('p');hint.className='hint';hint.textContent='มือถือ: แตะค้างที่รูปเพื่อบันทึก หรือกดแชร์ / บันทึกลงเครื่อง';const share=document.createElement('button');share.type='button';share.textContent='แชร์ / บันทึกลงเครื่อง';share.onclick=async()=>{try{const blob=await (await fetch(image)).blob(),file=new File([blob],a.download,{type:'image/jpeg'});if(navigator.canShare?.({files:[file]})&&navigator.share)await navigator.share({files:[file]});else hint.textContent='กดดาวน์โหลดรูปภาพ หรือแตะค้างที่รูปแล้วเลือกบันทึกภาพ'}catch(error){if(error.name!=='AbortError')hint.textContent='แชร์ไม่สำเร็จ กดดาวน์โหลด หรือแตะค้างที่รูปเพื่อบันทึก'}};const close=document.createElement('button');close.type='button';close.textContent='ปิด';close.onclick=()=>box.close();box.append(img,hint,a,share,close);box.onclose=()=>box.remove();document.body.append(box);box.showModal()}catch(error){setMessage(error.message,true)}finally{button.disabled=false}});
+function cashDraftKey(){return 'gh-cash-form:'+data.user.id+':'+selected+':'+date.value}
+function rememberCashForm(){const f=document.getElementById('close-form');if(!f?.querySelector('#cash-sales-step'))return;try{window.localStorage.setItem(cashDraftKey(),JSON.stringify({version:data.branches.find(b=>b.id===selected).version,adjusting,values:Object.fromEntries(new FormData(f)),expenseLines:collectExpenseLines(f)}))}catch{setMessage('เก็บร่างไม่ได้ กรุณาบันทึกก่อน Refresh',true)}}
+function restoreCashForm(){const f=document.getElementById('close-form');if(!f?.querySelector('#cash-sales-step'))return;try{const d=JSON.parse(window.localStorage.getItem(cashDraftKey())||'null');if(!d)return;if(d.version!==data.branches.find(b=>b.id===selected).version){setMessage('มีร่างเดิมและยอดจากอีกบัญชี กรุณาตรวจยอดล่าสุดก่อนแก้ไข',true);return}for(const [k,v]of Object.entries(d.values||{}))if(f.elements[k])f.elements[k].value=v;f.querySelector('.expense-list').innerHTML=(d.expenseLines||[]).map(l=>expenseRow({...l,amount:Math.round(Number(l.amount||0)*100)})).join('');f.dataset.userDirty='true';updateCashPreview(f);setMessage('กู้คืนร่างก่อน Refresh แล้ว ตรวจยอดก่อนส่ง')}catch{}}
+view.addEventListener('input',rememberCashForm);window.addEventListener('beforeunload',e=>{const f=view.querySelector('#close-form[data-user-dirty="true"]');if(f){rememberCashForm();e.preventDefault();e.returnValue=''}});
+let autoRefreshBusy=false;
+for(const eventName of ['input','change'])view.addEventListener(eventName,e=>{const form=e.target.closest('#close-form');if(form)form.dataset.userDirty='true'});
+function canRefreshCash(){
+ return !demo&&data?.user&&!saving&&!loading&&!autoRefreshBusy&&!adjusting&&!historyEdit&&!ledgerDrafts.size&&
+  document.visibilityState!=='hidden'&&!view.querySelector('#close-form[data-user-dirty="true"]')&&
+  !document.querySelector('dialog[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+}
+async function refreshCash(onlyDay=false){
+ if(!canRefreshCash()||onlyDay&&reportMode!=='day')return;
+ const day=date.value,branchId=selected,mode=reportMode;
+ const month=mode==='ledger'?ledgerMonth:mode==='month'?reportMonth:null;
+ const current=mode==='ledger'?ledgerData:mode==='month'?monthlyReport:data;
+ if(!current)return;
+ const target=url()+(month?'&report='+mode+'&month='+month:'');
+ autoRefreshBusy=true;
+ try{
+  const result=await request(target);
+  autoRefreshBusy=false;
+  if(day!==date.value||branchId!==selected||mode!==reportMode||
+     month!==(mode==='ledger'?ledgerMonth:mode==='month'?reportMonth:null)||
+     current!==(mode==='ledger'?ledgerData:mode==='month'?monthlyReport:data)||!canRefreshCash())return;
+  if(JSON.stringify(result)===JSON.stringify(current))return;
+  if(mode==='ledger')ledgerData=result;
+  else if(mode==='month')monthlyReport=result;
+  else data=result;
+  if(result.expenseNames)expenseNames=result.expenseNames;
+  render();
+  const latest=mode==='day'&&data.branches.find(b=>b.id===selected)?.events.at(-1);
+  setMessage(latest?.status==='submitted'&&latest.maker!==data.user.id?
+   'มียอดจากผู้ส่งแล้ว ตรวจสรุปและกดยืนยันได้เลย':'อัปเดตยอดล่าสุดแล้ว');
+ }catch{}finally{autoRefreshBusy=false}
+}
+setInterval(()=>refreshCash(true),15000);
+setInterval(()=>{if(reportMode!=='day')refreshCash()},60000);
+window.addEventListener('focus',()=>refreshCash());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCash()});
+load();
+</script></body></html>

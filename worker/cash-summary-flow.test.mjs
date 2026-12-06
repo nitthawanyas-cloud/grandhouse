@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {updateCashClose} from './cash-close.js';
+const a={id:'a',role:'branch',email:'A'},b={id:'b',role:'branch',email:'B'};
+const values={closeMode:'summary',cashSales:'980',transferSales:'1759',splitSales:'100',grabSales:'0',lineManSales:'100',currentFloat:'1000',expenseLines:[{ref:'ข้าว',amount:'60'}]};
+const first=updateCashClose(null,{action:'submit',values},a),v=first.events[0].values;
+assert.equal(v.cashSales-v.expenses,92000);assert.equal(v.transferSales,175900);assert.equal(v.splitSales,10000);assert.equal(v.lineManFee,3220);
+assert.equal(v.counted,undefined);assert.equal(v.bank,undefined);assert.equal(v.float,undefined);
+assert.throws(()=>updateCashClose(first,{action:'approve'},a));
+const corrected=updateCashClose(first,{action:'adjust',values:{...values,cashSales:'1000'}},b);
+assert.equal(corrected.events.length,2);assert.equal(corrected.events[0].values.cashSales,98000);assert.equal(corrected.events[1].maker,'b');assert.equal(corrected.events[1].status,'submitted');
+assert.throws(()=>updateCashClose(corrected,{action:'approve'},b));
+const approved=updateCashClose(corrected,{action:'approve'},a);assert.equal(approved.events.at(-1).values.cashSales,100000);
+const reopened=updateCashClose(approved,{action:'adjust',values},b);assert.equal(reopened.events.at(-1).status,'submitted');assert.equal(reopened.events.at(-1).previousStatus,'approved');assert.equal(reopened.events.length,approved.events.length+1);assert.throws(()=>updateCashClose(reopened,{action:'approve'},b));assert.equal(updateCashClose(reopened,{action:'approve'},a).events.at(-1).status,'approved');
+assert.equal(updateCashClose(first,{action:'central-approve'},{id:'central',role:'manager'}).events.at(-1).status,'approved');
+assert.throws(()=>updateCashClose(null,{action:'submit',values:{...values,cashSales:'-1'}},a));
+const html=fs.readFileSync('worker/cash-control.html','utf8');
+const context={activeCashColumns:()=>['cashSales','transferSales','splitSales'],money:n=>(n/100).toFixed(2),esc:s=>String(s??''),date:{value:'2026-11-18'},showLineManNet:()=>false,adjusting:false,expenseRow:()=>'',channelAmount:()=>'',shortAmount:()=>'',lineManDeduction:n=>Math.round(n*.322)};
+vm.createContext(context);
+for(const [name,next] of [['summary','shortAmount'],['closeForm',null]]){const start=html.indexOf('function '+name+'('),end=next?html.indexOf('function '+next+'(',start):html.indexOf('\nlet expenseNames',start);vm.runInContext(html.slice(start,end),context)}
+const form=context.closeForm({},'เกษตรใหม่'),page2=form.split('<fieldset id="cash-count-step"')[1];assert(!page2.includes('<input'));assert(!page2.includes('<textarea'));assert(page2.includes('cash-confirm-summary'));
+assert(!context.summary(v).includes('ผลตรวจยอด'));const noOnline={...v,lineManSales:0,lineManFee:0};assert(!context.summary(noOnline).includes('ยอดหลังหัก LINE MAN'));assert(!context.summary(v).includes('ยอดหลังหัก LINE MAN'));context.showLineManNet=()=>true;assert(context.summary(v).includes('ยอดหลังหัก LINE MAN'));assert(context.summary(noOnline).includes('ยอดหลังหัก LINE MAN'));
+console.log('PASS summary-only submission, revisions, two-person approval and no duplicate entry fields');
+
+const operator={id:'central',role:'branch',email:'Central',centralBranchView:true};
+const submittedOnBehalf=updateCashClose(null,{action:'submit',values},operator);
+assert.equal(submittedOnBehalf.events[0].actorId,operator.id);
+assert.equal(submittedOnBehalf.events[0].performedByCentral,true);
+assert.throws(()=>updateCashClose(submittedOnBehalf,{action:'approve'},operator),/อีกบัญชี/);
+assert.throws(()=>updateCashClose(submittedOnBehalf,{action:'central-approve'},{...operator,role:'manager',centralBranchView:false}),/อีกบัญชี/);
+assert.equal(updateCashClose(first,{action:'central-approve'},operator).events.at(-1).approvedByCentral,true);
