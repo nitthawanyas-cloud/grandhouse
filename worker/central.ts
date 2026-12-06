@@ -1,3 +1,4 @@
+import localDraftCodecScript from './local-draft-codec.js?raw';
 import {applyStatePatch} from './state-patch.js';
 import statePatchScript from './state-patch.js?raw';
 import {maintainStorageAfterSave} from './storage-maintenance.js';
@@ -80,6 +81,7 @@ if(path==='/portal'&&user.role==='suspended')return new Response('<html lang="th
 if(path==='/portal'&&!['admin','manager','branch'].includes(user.role))return new Response('<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Tahoma;padding:30px"><h1>Grand House</h1><p>สมัครบัญชีแล้ว กรุณาแจ้งชื่อเล่นหรือชื่อผู้ใช้ให้เจ้าของระบบอนุมัติสิทธิ์และกำหนดสาขา</p><button onclick="location.reload()">ตรวจสิทธิ์อีกครั้ง</button><button onclick="fetch(&quot;/api/auth/logout&quot;,{method:&quot;POST&quot;}).then(()=>location.assign(&quot;/login&quot;))">ออกจากระบบ</button></body></html>',{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store'}});
 if(path==='/portal'){
  const html=portal.replace('</style>',()=>branchColors+'</style>')
+  .replace('/* LOCAL_DRAFT_CODEC_SCRIPT */',()=>localDraftCodecScript.replace(/^export /gm,''))
   .replace('/* STATE_PATCH_SCRIPT */',()=>statePatchScript.replace(/^export /gm,''))
   .replace('/* LEFTOVER_BALANCE_SCRIPT */',()=>leftoverBalanceScript.replace(/^export /gm,''))
   .replace('/* REQUISITION_UNITS_SCRIPT */',()=>requisitionUnitsScript.replace(/^import .*\n/gm,'').replace(/^export /gm,''))

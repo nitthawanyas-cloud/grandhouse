@@ -44,3 +44,9 @@ An actual backup was restored into an isolated SQLite database: 145 orders, 833 
 Published version 311 and activated on 6 December 2026. The verified pre-migration source version was 8611 and the activated version was 8612. All 154 requisitions and 834 products were retained. Reconstructed logical state remained exactly 5,555,785 bytes; the stored main manifest was 10,381 bytes. The 59 marked-deleted requisitions and their report dependencies, plus monthly counts, matched before and after. The complete checkpoint remains in the original database. No business data was purged.
 
 Normalization itself increased allocated database bytes from 9,680,195,584 to 9,691,557,888 due to entity rows and indexes. Verified compression of three older snapshots then reduced allocated bytes to 9,685,360,640. These values describe this migration operation and are not a claim that normalization increases the provider quota.
+
+## Browser draft storage
+
+Pending and form drafts use `grand-house-local-delta-v1`. Root arrays with unique IDs persist only changed entities, plus ordering IDs; other changed root fields keep before/after values. Recovery reconstructs base and local views against the current server state, then uses the existing three-way merge. New remote records and conflicts remain protected. This is separate from API deltas and server storage.
+
+Legacy pending, recovery and form copies are compacted in place only after an exact roundtrip; failed replacements retain the original. The implementation never clears unrelated browser storage and never acknowledges a failed server save as successful. Existing raw legacy recovery files remain readable. A real 145-order backup draft used 15,815,394 UTF-16 bytes before compaction versus 60,480 bytes after, with exact restore. Production records were not modified by that test.
