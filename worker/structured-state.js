@@ -37,15 +37,20 @@ export function splitState(state,epoch){
  return {manifest:{format:STRUCTURE_FORMAT,epoch,layout},rows};
 }
 export function joinState(manifest,rows){
+ const byParent=new Map();for(const [table,records] of rows){const groups=new Map();for(const r of records.values()){const list=groups.get(r.parent_key)||[];list.push(r);groups.set(r.parent_key,list)}for(const list of groups.values())list.sort((a,b)=>a.position-b.position);byParent.set(table,groups)}
  function node(d){if(d.t==='object')return Object.fromEntries(Object.entries(d.fields).map(([k,v])=>[k,node(v)]));
   if(!ENTITY_TABLES.includes(d.table))throw Error('Unknown structured table');
-  if(d.t==='collection'){const list=[...rows.get(d.table).values()].filter(r=>r.parent_key===d.parent).sort((a,b)=>a.position-b.position);if(list.length!==d.count)throw Error('Structured collection missing');if(d.kind==='object'){if(list.length!==d.keys.length)throw Error('Structured collection missing');return Object.fromEntries(list.map((r,i)=>[d.keys[i],row(r)]))}return list.map(row)}
+  if(d.t==='collection'){const list=byParent.get(d.table).get(d.parent)||[];if(list.length!==d.count)throw Error('Structured collection missing');if(d.kind==='object'){if(list.length!==d.keys.length)throw Error('Structured collection missing');return Object.fromEntries(list.map((r,i)=>[d.keys[i],row(r)]))}return list.map(row)}
   const r=rows.get(d.table).get(d.key);if(!r)throw Error('Structured record missing: '+d.table);return row(r);
  }
  function row(r){const value=JSON.parse(r.body);if(r.layout)for(const [k,d] of Object.entries(JSON.parse(r.layout)))value[k]=node(d);return value}
  return Object.fromEntries(Object.entries(manifest.layout).map(([k,d])=>[k,node(d)]));
 }
-async function readRows(db,epoch){const out=new Map();for(const table of ENTITY_TABLES){const r=await db.prepare('SELECT * FROM '+table+' WHERE epoch=?').bind(epoch).all();out.set(table,new Map(r.results.map(row=>[row.record_key,row])))}return out}
+async function readRows(db,epoch){
+ // One D1 transaction/round trip, rather than sixteen sequential service requests.
+ const results=await db.batch(ENTITY_TABLES.map(table=>db.prepare('SELECT * FROM '+table+' WHERE epoch=?').bind(epoch)));
+ return new Map(ENTITY_TABLES.map((table,i)=>[table,new Map(results[i].results.map(row=>[row.record_key,row]))]));
+}
 const rawDB=db=>db.__rawDB||db;
 const marker=body=>{if(typeof body!=='string'||!body.startsWith('{"format":"'+STRUCTURE_FORMAT+'"'))return null;const d=JSON.parse(body);if(!d.epoch||!d.layout)throw Error('Invalid structure manifest');return d};
 const chunks=(values,n=200)=>Array.from({length:Math.ceil(values.length/n)},(_,i)=>values.slice(i*n,(i+1)*n));
@@ -93,5 +98,16 @@ export function structuredDatabase(raw){
   }
   const results=await raw.batch(expanded);cache=null;return indices.map(i=>results[i]);
  }
- return {__rawDB:raw,prepare:command,batch};
+ async function readStateFields(fields){
+  if(!Array.isArray(fields)||fields.some(f=>!['branches','products'].includes(f)))throw Error('Unsupported projection');
+  for(let attempt=0;attempt<3;attempt++){
+   const current=await raw.prepare("SELECT body,version FROM documents WHERE id='main'").first();if(!current)return null;
+   const m=marker(current.body);if(!m){const full=JSON.parse(current.body);return {state:Object.fromEntries(fields.map(f=>[f,full[f]])),version:current.version}}
+   const descriptors=fields.map(f=>m.layout[f]);if(descriptors.some(d=>d?.t!=='collection'||!ENTITY_TABLES.includes(d.table)))throw Error('Invalid projection layout');
+   const result=await raw.batch(descriptors.map(d=>raw.prepare('SELECT body FROM '+d.table+' WHERE epoch=? AND parent_key=? ORDER BY position').bind(m.epoch,d.parent)));
+   const check=await raw.prepare("SELECT version FROM documents WHERE id='main'").first();if(check.version!==current.version)continue;
+   const state={};fields.forEach((f,i)=>{if(result[i].results.length!==descriptors[i].count)throw Error('Structured collection missing');state[f]=result[i].results.map(row=>JSON.parse(row.body))});return {state,version:current.version};
+  }throw Error('มีข้อมูลเปลี่ยนระหว่างอ่าน กรุณาโหลดใหม่');
+ }
+ return {__rawDB:raw,prepare:command,batch,readStateFields};
 }
