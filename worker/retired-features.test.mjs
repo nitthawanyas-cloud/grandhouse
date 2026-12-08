@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateNewRequisitionSources} from './retired-requisition-policy.js';
+import {itemWarehouse} from './inventory.js';
+import {retiredMarketDeliveryHold,marketReportDisabled} from './retired-market-policy.js';
+import {sendMarketLineReport} from './line-delivery.js';
+const products=[{id:'G',ingredientSource:'the-grands'},{id:'D',department:'คลังเดอะแกรนส์'},{id:'M',ingredientSource:'market'},{id:'C',department:'คลังกลาง'}];
+const old={orders:[{id:'OLD',source:'main-branch',items:[{id:'G'}],shipments:[{id:'S',items:[{id:'G',qty:3}]}]}],products};
+const verify=orders=>validateNewRequisitionSources(old,{orders,products},itemWarehouse);
+test('legacy history and in-flight fulfillment preserved without mutation',()=>{const before=JSON.stringify(old);verify(old.orders);verify([{...old.orders[0],status:'done'}]);assert.equal(JSON.stringify(old),before)});
+test('new retired-source order and canonical retired products denied',()=>{for(const o of [{source:'main-branch',items:[{id:'C'}]},{source:'central',items:[{id:'G',ingredientSource:'market'}]},{source:'central',items:[{id:'D'}]}])assert.throws(()=>verify([...old.orders,{id:'N',...o}]),/ปิดการเบิกใหม่/)});
+test('central and market goods remain eligible with existing routing',()=>{verify([...old.orders,{id:'N',source:'central',items:[{id:'C'},{id:'M'}]}]);assert.equal(itemWarehouse({source:'central'},{id:'M'},products[2]),'central')});
+test('standalone market jobs and attempted mixed jobs held; ordinary jobs unaffected',()=>{assert.ok(retiredMarketDeliveryHold(null,'line-market-report:daily:2026-12-08',{}));assert.ok(retiredMarketDeliveryHold('order','line-new-order:X',{marketMessages:[{}],attempts:1}));assert.equal(retiredMarketDeliveryHold('order','line-new-order:X',{marketMessages:[{}],attempts:0}),'');assert.equal(retiredMarketDeliveryHold('cash','line-cash-close:X',{}),'')});
+test('market send disabled before any DB or LINE access',async()=>{const fail=()=>{throw Error('unexpected side effect')};const env={get DB(){return fail()}};assert.deepEqual(await sendMarketLineReport(env,{range:'both'},fail),marketReportDisabled())});

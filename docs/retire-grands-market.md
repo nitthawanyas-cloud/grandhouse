@@ -1,0 +1,7 @@
+# Retire Grands requisition and market report (draft, not deployed)
+- Remove Grands daily report and market summary from navigation; old tab requests return the normal summary. Retain ordinary requisition history and historical source filters.
+- New requisitions cannot use the retired warehouse or product routing to it, checked in the UI and applyState. Existing orders can still finish using their old rules. No automatic conversion of old product, order, inventory or cost records. Review legacy products and manually assign central warehouse/stock links if still needed.
+- Market-sourced goods remain available in normal requisitions with existing stock rules. Market report UI, manual LINE API, scheduled MCP and Pela market additions disabled. Preserve old jobs and other LINE categories. Mixed jobs previously attempted must be reviewed before retrying; unattempted mixed jobs may send ordinary order information without market messages.
+- No schema migration, purge, data write, deploy or scheduling change in production. Existing external schedule may need separate disabling after approval.
+- Storage savings from report retirement are expected mainly in future jobs; no claim of recovered historical database bytes.
+- Before merge: run all tests, update previous feature-specific market expectations, review open orders and catalog, exercise central/branch new orders, historical shipments, LINE cash/order/shipments, stale clients, and build. Test against isolated copy only.

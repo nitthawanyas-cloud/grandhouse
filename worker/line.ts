@@ -1,4 +1,4 @@
-import {recentOrderAlerts,recentCashAlerts,flushCashAlerts,sendMarketLineReport,requisitionImageSource,setRequisitionImagesSaved} from './line-delivery.js';
+import {recentOrderAlerts,recentCashAlerts,flushCashAlerts,requisitionImageSource,setRequisitionImagesSaved} from './line-delivery.js';
 import {flushOrderAlerts,listLineDeliveries,confirmLineDelivery,requisitionLineStatus,requisitionSharing} from './requisition-sharing.js';
 import {lineFailure} from './line-errors.js';
 import {sessionUser} from './auth';
@@ -147,12 +147,7 @@ if(path==='/api/line/cash-test'&&req.method==='POST'){
 }
 if(path==='/api/line/pair'&&req.method==='POST'){if(!cfg.value.token)return json({error:'บันทึก Token และ Secret ก่อน'},400);cfg.value.pairCode='GH '+Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();cfg.value.pairExpires=Date.now()+600000;await save(env,cfg.value,cfg.version);return json(status(cfg.value,req,true))}
 if(path==='/api/line/alerts'&&req.method==='POST')return json({...status(cfg.value,req,true),message:requisitionSharing.message});
-if(path==='/api/line/market-send'&&req.method==='POST'){
- const input=await req.json() as any;
- if(!['selected','both'].includes(input.range))return json({error:'เลือกช่วงรายงานไม่ถูกต้อง'},400);
- try{return json(await sendMarketLineReport(env,{range:input.range,date:input.date,origin:new URL(req.url).origin}))}
- catch(error){return json({error:error.message},400)}
-}
+if(path==='/api/line/market-send'&&req.method==='POST')return json({status:'disabled',error:'ยกเลิกรายงานสั่งตลาดแล้ว'},410);
 if(path==='/api/line/retry'&&req.method==='POST')return json(await flushOrderAlerts(env,fetch,true));
 if(path==='/api/line/diagnostics'&&req.method==='POST'){
  if(!cfg.value.token)return json({error:'บันทึกบัญชี OA ก่อน'},400);

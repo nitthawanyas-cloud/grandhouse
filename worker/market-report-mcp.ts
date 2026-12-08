@@ -2,7 +2,6 @@ import {normalizeMain} from './structured-state.js';
 import {clearRetiredLineHistory} from './retired-line-history.js';
 import {storageStatus,compactBackups,createMonthlyArchive} from './storage-maintenance.js';
 import {OWNER_EMAIL} from './auth';
-import {sendMarketLineReport} from './line-delivery.js';
 import {requisitionLineStatus} from './requisition-sharing.js';
 
 const marketTools=[
@@ -12,8 +11,6 @@ const marketTools=[
  {name:'compact_verified_backups',description:'Verify a full backup and migrate legacy main data to indexed relational tables in the same database if needed, then losslessly compress up to three old backup copies. Return normalization receipt, actual bytes and cursor. Never deletes business data or purchases capacity.',inputSchema:{type:'object',properties:{cursor:{type:'string'}},additionalProperties:false}},
  {name:'archive_completed_month',description:'Archive completed requisition history for a past month, retaining shipment, stock and cost reporting ledgers; excludes outstanding work.',inputSchema:{type:'object',properties:{month:{type:'string'}},required:['month'],additionalProperties:false}},
 
- {name:'market_report_status',description:'Check LINE readiness and read remaining market quantities for today and tomorrow, excluding Pela, without sending a message.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
- {name:'send_daily_market_report',description:'Send remaining market order quantities for today and tomorrow, excluding Pela (which is notified when it orders), to the existing Grand House LINE order group once per Bangkok date.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
  {name:'requisition_line_status',description:'Read Grand House LINE notification history for existing requisitions, grouped by branch and order date in Bangkok. This tool never sends notifications.',inputSchema:{type:'object',properties:{date:{type:'string',description:'Order date YYYY-MM-DD; defaults to today in Bangkok.'}},additionalProperties:false}},
 ];
 
@@ -32,6 +29,7 @@ export async function marketReportMcp(request:Request,env:any){
     request.headers.get('oai-authenticated-user-email')?.toLowerCase()!==OWNER_EMAIL)
   return error(-32001,'Owner access required');
  const name=input.params?.name;
+ if(['market_report_status','send_daily_market_report'].includes(name))return error(-32602,'Market report retired; no message sent');
  if(!marketTools.some(tool=>tool.name===name))return error(-32602,'Unknown tool');
  try{
   if(name==='normalize_main_structure')return format({content:[{type:'text',text:JSON.stringify(await normalizeMain(env.DB,request.headers.get('oai-authenticated-user-id')))}]});
@@ -43,8 +41,7 @@ export async function marketReportMcp(request:Request,env:any){
    const result={...await requisitionLineStatus(env,input.params?.arguments?.date),storageDiagnostics:await storageStatus(env.DB)};
    return format({content:[{type:'text',text:JSON.stringify(result)}]});
   }
-  const result=await sendMarketLineReport(env,{range:'both',origin:origin.origin,scheduled:true,preview:name==='market_report_status'});
-  return format({content:[{type:'text',text:JSON.stringify(result)}],isError:result.status!=='ready'&&result.status!=='sent'});
+  return error(-32602,'Unknown tool');
  }catch(cause){
   return format({content:[{type:'text',text:cause instanceof Error?cause.message:'ส่งรายงานไม่สำเร็จ'}],isError:true});
  }

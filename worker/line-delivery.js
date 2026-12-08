@@ -1,5 +1,5 @@
 import {dailyCashBranches,dailyCashRows,drawDailyCashSummary} from './daily-cash-summary.js';
-import {marketOrderDate,marketReportDate,marketReportMessages,marketReportRows,marketRemainingProducts} from './market-report.js';
+import {marketOrderDate,marketReportDate} from './market-report.js';
 import {shortOrderReference} from './order-reference.js';
 import {cashImageModel} from './cash-report-image.js';
 import {storeCashImage,storeDailyCashPng,validCashImage} from './cash-report-assets.js';
@@ -7,7 +7,7 @@ import {sealLineConfig,openLineConfig} from './line-security.js';
 import {lineFailure} from './line-errors.js';
 const PREFIX='line-new-order:',CASH_PREFIX='line-cash-close:',SHIP_PREFIX='line-branch-shipment:';
 const prefixes={order:PREFIX,cash:CASH_PREFIX,shipment:SHIP_PREFIX};
-const pelaBranchId='B08';
+import {retiredMarketDeliveryHold,marketReportDisabled} from './retired-market-policy.js';
 const retryWindow=23*60*60*1000;
 function destination(cfg,type,job){
  if(type==='shipment')return cfg?.target?.type==='group'?cfg.target:null;
@@ -16,6 +16,7 @@ function destination(cfg,type,job){
 }
 function deliveryHold(cfg,type,row,job,excludedOrders,now){
  if(job.status==='sent')return 'LINE รับคำขอส่งแล้ว';
+ const retiredHold=retiredMarketDeliveryHold(type,row.id,job);if(retiredHold)return retiredHold;
  if(job.status==='skipped'||((type==='order'||type==='shipment')&&!job.changeNotice&&excludedOrders.has(job.orderId)))return 'งดส่ง · ใบเบิกย้อนหลังหรือยกเลิก';
  if(type==='cash'&&!job.finalOnly&&!row.id.startsWith(CASH_PREFIX+'monthly:'))return 'งดส่ง · รายงานยังไม่ผ่านการยืนยัน';
  if(job.status==='sending'&&job.leaseUntil>=now)return 'กำลังส่ง';
@@ -51,17 +52,6 @@ export async function queueNewOrderAlerts(old,next,env,origin,report,{requireIma
     'แหล่งเบิก: '+(order.source==='main-branch'?'คลังเดอะแกรนส์':'คลังกลาง'),
     'จำนวน: '+order.items.length+' รายการ',origin+'/portal',
    ].join('\n')};
-  if(order.branch===pelaBranchId){
-   const date=marketOrderDate(order),snapshot={products:next.products||[],orders:[order]};
-   if(marketReportRows(snapshot,{date}).some(row=>row.remaining>0)){
-    const title=order.advance||order.status==='scheduled'?'สั่งตลาดล่วงหน้า':'สั่งตลาด';
-    try{
-     value.marketMessages=marketReportMessages(snapshot,[date],origin,{
-      title:title+' · '+branch+' · '+shortOrderReference(order.id),audience:'',
-     });
-    }catch{/* Preserve the order notification if the market list exceeds LINE limits. */}
-   }
-  }
   const images=report?.orderId===order.id?report.images:null;
   if(Array.isArray(images)&&images.length>0&&images.length<=20&&images.every(image=>validCashImage(image)&&image.length<=450000)){
    const existing=await env.DB.prepare('SELECT version FROM documents WHERE id=?').bind(PREFIX+order.id).first();
@@ -73,7 +63,7 @@ export async function queueNewOrderAlerts(old,next,env,origin,report,{requireIma
      imageUrls.push(origin+'/cash-report-images/'+token+'.jpg');
     }
     value.imageUrls=imageUrls;
-    const requests=Math.ceil((imageUrls.length+(value.marketMessages?.length||0))/5);
+    const requests=Math.ceil(imageUrls.length/5);
     if(requests>1)value.extraRetryKeys=Array.from({length:requests-1},()=>crypto.randomUUID());
    }catch{/* An unavailable image must not prevent the order alert. */}
   }
@@ -340,16 +330,16 @@ export async function listLineDeliveries(env){
  return deliveries.sort((a,b)=>b.createdAt-a.createdAt);
 }
 async function sendJob(env,cfg,row,job,fetcher){
+ if(retiredMarketDeliveryHold(null,row.id,job))return null;
  const now=Date.now();
  const claim={...job,status:'sending',leaseUntil:now+60000,attempts:(job.attempts||0)+1,
   firstAttemptAt:job.firstAttemptAt||(job.attempts?job.createdAt:now)};
  if((await writeJob(env,row.id,claim,row.version)).meta.changes!==1)return null;
  try{
   const images=job.imageUrls||(job.imageUrl?[job.imageUrl]:[]);
-  const market=job.marketMessages||[];
   const messages=images.length
-   ?[...market,...images.map(url=>({type:'image',originalContentUrl:url,previewImageUrl:url}))]
-   :job.messages||(market.length===5?market:[...market,{type:'text',text:job.text}]);
+   ?images.map(url=>({type:'image',originalContentUrl:url,previewImageUrl:url}))
+   :job.messages||[{type:'text',text:job.text}];
   for(let offset=0;offset<messages.length;offset+=5){
    const retryKey=offset?job.extraRetryKeys[offset/5-1]:job.retryKey;
    const response=await fetcher('https://api.line.me/v2/bot/message/push',{
@@ -467,32 +457,5 @@ export async function sendMonthlyCashReport(env,month,snapshot,images,origin,fet
  const result=await confirmLineDelivery(env,id,fetcher);return {status:result?.status||'pending',error:result?.error||null};
 }
 
-export async function sendMarketLineReport(env,{range,date,origin,scheduled=false,preview=false},fetcher=fetch){
- const cfg=await connection(env);
- if(!cfg?.token||cfg.target?.type!=='group')throw Error('กรุณาจับคู่กลุ่ม LINE ใบเบิกใหม่ก่อน');
- const today=marketReportDate();
- const dates=range==='both'?[today,marketReportDate(1)]:[date];
- if(dates.some(day=>typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||
-    !Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day))throw Error('วันที่ต้องการรับไม่ถูกต้อง');
- const current=await env.DB.prepare('SELECT body FROM documents WHERE id=?').bind('main').first();
- if(!current)throw Error('ยังไม่พบข้อมูลใบเบิก');
- const state=JSON.parse(current.body);
- const reportState=scheduled?{...state,orders:state.orders.filter(order=>order.branch!==pelaBranchId)}:state;
- const messages=marketReportMessages(reportState,dates,origin,scheduled?{audience:'ทุกสาขา ยกเว้นเพลา'}:undefined);
- if(preview)return {
-  status:'ready',dates,parts:messages.length,target:'กลุ่มใบเบิกใหม่ …'+cfg.target.id.slice(-6),
-  reports:dates.map(date=>({date,items:marketRemainingProducts(reportState,date)})),
- };
- const bytes=new TextEncoder().encode(JSON.stringify([cfg.target.id,dates,messages]));
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- const id='line-market-report:'+(scheduled?'daily:'+today:'manual:'+digest);
- const job={createdAt:Date.now(),target:cfg.target,botId:cfg.bot?.userId,status:'pending',attempts:0,retryKey:crypto.randomUUID(),messages};
- const inserted=await env.DB.prepare('INSERT OR IGNORE INTO documents(id,body,version) VALUES(?,?,1)').bind(id,await sealLineConfig(job,env.GH_LINE_CONFIG_KEY)).run();
- const row=await env.DB.prepare('SELECT id,body,version FROM documents WHERE id=?').bind(id).first();
- if(!row)throw Error('เตรียมรายงานไม่สำเร็จ');
- const saved=await openLineConfig(row.body,env.GH_LINE_CONFIG_KEY);
- const hold=deliveryHold(cfg,'market',row,saved,new Set(),Date.now());
- if(hold)return {status:saved.status,duplicate:!inserted.meta.changes,error:saved.status==='sent'?null:hold};
- const result=await sendJob(env,cfg,row,saved,fetcher);
- return {status:result?.status||'pending',duplicate:false,error:result?.error||null};
-}
+// Retired endpoint: no database write, queue, or LINE request.
+export async function sendMarketLineReport(_env,_options,_fetcher){return marketReportDisabled()}
