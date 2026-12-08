@@ -48,6 +48,7 @@ import requisitionUnitsScript from './requisition-units.js?raw';
 import marketReportScript from './market-report.js?raw';
 import orderReportImageScript from './order-report-image.js?raw';
 import orderReferenceScript from './order-reference.js?raw';
+import requisitionRecoveryScript from './requisition-recovery.js?raw';
 import catalogArt from './catalog-art.js?raw';
 import catalogArtAtlas from './catalog-art-atlas.json';
 import {applyState,visibleState,Denied} from './policy.js';
@@ -88,6 +89,7 @@ if(path==='/portal'){
   .replace('/* MARKET_REPORT_SCRIPT */',()=>marketReportScript.replace(/^import .*\n/gm,'').replace(/^export /gm,''))
   .replace('/* ORDER_REPORT_IMAGE_SCRIPT */',()=>orderReportImageScript.replace(/^export /gm,''))
   .replace('/* ORDER_REFERENCE_SCRIPT */',()=>orderReferenceScript.replace(/^export /gm,''))
+  .replace('/* REQUISITION_RECOVERY_SCRIPT */',()=>requisitionRecoveryScript.replace(/^export /gm,''))
   .replace('/* CATALOG_ART_SCRIPT */',()=>`const catalogArtAtlas=${JSON.stringify(catalogArtAtlas)};\n${catalogArt.replace(/^export /gm,'')}`);
  return new Response(bentoPage(html,'portal'),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 }
